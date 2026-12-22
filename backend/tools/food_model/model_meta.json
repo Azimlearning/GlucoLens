@@ -1,0 +1,62 @@
+{
+  "arch": "efficientnet_b0",
+  "input": {
+    "size": 224,
+    "resize": 256,
+    "crop": "center",
+    "mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "std": [
+      0.229,
+      0.224,
+      0.225
+    ],
+    "layout": "NCHW",
+    "color": "RGB",
+    "scale": "0-1 then normalize"
+  },
+  "output": "logits",
+  "fallback_threshold": 0.55,
+  "fallback_threshold_val": {
+    "threshold": 0.55,
+    "precision": 0.936,
+    "coverage": 0.475
+  },
+  "metrics": {
+    "test_top1": 0.7486,
+    "test_top3": 0.9086,
+    "test_n": 175,
+    "best_epoch": 21,
+    "val_top1": 0.7771,
+    "ood_myfood11_top1": 0.6625
+  },
+  "class_counts": {
+    "Ais Kacang": 10,
+    "Ayam Goreng": 20,
+    "Cendol": 14,
+    "Char Kway Teow": 18,
+    "Daging Rendang": 22,
+    "Hokkien Mee": 12,
+    "Ikan Bakar": 31,
+    "Karipap": 17,
+    "Laksa": 63,
+    "Mee Goreng": 16,
+    "Nasi Ayam": 63,
+    "Nasi Briyani": 34,
+    "Nasi Goreng": 71,
+    "Nasi Kandar": 11,
+    "Nasi Lemak": 74,
+    "Pisang Goreng": 12,
+    "Roti Canai": 18,
+    "Roti Telur": 17,
+    "Satay": 95,
+    "Teh Tarik": 10,
+    "Wantan Mee": 59,
+    "other": 464
+  },
+  "trained_at": "2026-12-22T14:51:14+00:00",
+  "seed": 42
+}

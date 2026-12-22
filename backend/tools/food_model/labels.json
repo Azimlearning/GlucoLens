@@ -1,0 +1,28 @@
+{
+  "labels": [
+    "Ais Kacang",
+    "Ayam Goreng",
+    "Cendol",
+    "Char Kway Teow",
+    "Daging Rendang",
+    "Hokkien Mee",
+    "Ikan Bakar",
+    "Karipap",
+    "Laksa",
+    "Mee Goreng",
+    "Nasi Ayam",
+    "Nasi Briyani",
+    "Nasi Goreng",
+    "Nasi Kandar",
+    "Nasi Lemak",
+    "Pisang Goreng",
+    "Roti Canai",
+    "Roti Telur",
+    "Satay",
+    "Teh Tarik",
+    "Wantan Mee",
+    "other"
+  ],
+  "other_label": "other",
+  "note": "Index -> nutrition_db.json dish name. 'other' = food not in the catalogue."
+}

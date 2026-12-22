@@ -1,0 +1,12 @@
+# Training-only dependencies (CPU). Install into ml/.venv-train, NOT the backend venv:
+#   py -3.13 -m venv ml/.venv-train
+#   ml/.venv-train/Scripts/python -m pip install -r ml/requirements-train.txt
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch>=2.5
+torchvision>=0.20
+numpy>=2.0
+pillow>=10.0
+onnx>=1.16
+onnxruntime>=1.19
+onnxscript>=0.1
+pyarrow>=16.0

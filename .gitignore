@@ -39,3 +39,9 @@ yarn-debug.log*
 yarn-error.log*
 .vscode/
 .idea/
+
+# Food-model training (downloads, training venv, checkpoints). The exported
+# backend/tools/food_model/*.onnx + labels/meta ARE committed.
+ml/data/
+ml/.venv-train/
+ml/runs/
