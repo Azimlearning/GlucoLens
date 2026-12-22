@@ -2,10 +2,11 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ─── GlucoLens CSS Custom Properties ─────────────────────────────────────── */
+/* ─── GlucoLens tokens v2 (mirror of tailwind.config.js) ───────────────────── */
 :root {
   --gl-ink:         #1A1614;
   --gl-ink-soft:    #2B2622;
+  --gl-ink-line:    #3A342F;
   --gl-bg:          #FBF8F3;
   --gl-bg-elev:     #FFFDF8;
   --gl-bg-sunk:     #F4F0E8;
@@ -25,10 +26,13 @@
   --gl-saffron-900: #4A2F10;
   --gl-green:       #2D5F3F;
   --gl-green-soft:  #D8E4D6;
+  --gl-green-ink:   #24502F;
   --gl-amber:       #B7791F;
   --gl-amber-soft:  #F2E2BC;
+  --gl-amber-ink:   #7A4E0E;
   --gl-red:         #A33B2A;
   --gl-red-soft:    #ECCEC4;
+  --gl-red-ink:     #842C1E;
   --gl-teal:        #2D6A6A;
   --gl-teal-soft:   #CFE0DE;
   --gl-plum:        #6B3F5C;
@@ -39,6 +43,7 @@
   --gl-spring-snap: cubic-bezier(.2,.9,.3,1.1);
   --gl-spring-soft: cubic-bezier(.34,1.56,.64,1);
   --gl-ease-out:    cubic-bezier(.2,.7,.2,1);
+  color-scheme: light;
 }
 
 /* ─── Base ─────────────────────────────────────────────────────────────────── */
@@ -52,11 +57,22 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     font-feature-settings: "cv11", "ss03";
-    font-variant-numeric: tabular-nums;
+    text-rendering: optimizeLegibility;
   }
 
   *, *::before, *::after {
     box-sizing: border-box;
+  }
+
+  ::selection {
+    background: var(--gl-saffron-100);
+    color: var(--gl-ink);
+  }
+
+  /* Visible, consistent keyboard focus everywhere (components may refine it). */
+  :focus-visible {
+    outline: 2px solid var(--gl-saffron-500);
+    outline-offset: 2px;
   }
 
   /* Warm scrollbar */
@@ -64,53 +80,45 @@
   ::-webkit-scrollbar-thumb {
     background: var(--gl-stone-200);
     border-radius: 999px;
+    border: 2px solid var(--gl-bg);
   }
   ::-webkit-scrollbar-track { background: transparent; }
+
+  /* Respect users who ask for less motion. */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
 
-/* ─── Component Utilities ───────────────────────────────────────────────────── */
+/* ─── Component utilities ──────────────────────────────────────────────────── */
 @layer components {
-  /* Display typography */
+  /* Display typography — General Sans. Pair with text-display / text-metric sizes. */
   .font-display {
     font-family: "General Sans", "Plus Jakarta Sans", system-ui, sans-serif;
     font-weight: 600;
     letter-spacing: -0.02em;
-    line-height: 1.04;
   }
 
   .font-mono-gl {
     font-family: "JetBrains Mono", ui-monospace, "SFMono-Regular", monospace;
   }
 
-  /* GL Chip — base style (replaces emoji-heavy Badge) */
-  .gl-chip {
-    @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-pill text-xs font-semibold tracking-wide border;
-    border-color: var(--gl-stone-100);
-    background: var(--gl-stone-50);
-    color: var(--gl-stone-600);
-  }
-  .gl-chip-green {
-    background: var(--gl-green-soft);
-    color: var(--gl-green);
-    @apply border-transparent;
-  }
-  .gl-chip-amber {
-    background: var(--gl-amber-soft);
-    color: var(--gl-amber);
-    @apply border-transparent;
-  }
-  .gl-chip-red {
-    background: var(--gl-red-soft);
-    color: var(--gl-red);
-    @apply border-transparent;
-  }
-  .gl-chip-teal {
-    background: var(--gl-teal-soft);
-    color: var(--gl-teal);
-    @apply border-transparent;
+  /* Tabular numerals for any figure that updates or aligns in columns. */
+  .numeric {
+    font-variant-numeric: tabular-nums;
   }
 
-  /* Grainy paper texture overlay */
+  /* Small uppercase label used above metrics and sections. */
+  .eyebrow {
+    @apply text-2xs font-semibold uppercase tracking-[0.12em] text-gl-stone-500;
+  }
+
+  /* Grainy paper texture overlay — use sparingly on hero/ink surfaces. */
   .gl-grain {
     @apply relative;
   }
@@ -123,5 +131,31 @@
     opacity: 0.45;
     mix-blend-mode: multiply;
     border-radius: inherit;
+  }
+  .gl-grain-ink::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 0.95  0 0 0 0 0.88  0 0 0 0.07 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+    opacity: 0.6;
+    border-radius: inherit;
+  }
+
+  /* Skeleton shimmer surface. */
+  .gl-skeleton {
+    background: linear-gradient(90deg, var(--gl-stone-50) 0px, var(--gl-bg-sunk) 120px, var(--gl-stone-50) 240px);
+    background-size: 800px 100%;
+    @apply animate-shimmer;
+  }
+}
+
+@layer utilities {
+  /* Bottom padding that clears the mobile tab bar + iOS home indicator. */
+  .pb-safe-nav {
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  }
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 }

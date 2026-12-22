@@ -1,100 +1,156 @@
-import { useState } from "react"
-import { Card } from "@/components/shared/Card"
+import { useEffect, useState } from "react"
+import { Check, Download, ExternalLink, FileText } from "lucide-react"
+import { Card, CardHeader, CardSection } from "@/components/shared/Card"
 import { Button } from "@/components/shared/Button"
-import { api } from "@/lib/api"
+import { ErrorState } from "@/components/shared/ErrorState"
+import { AgentPipeline } from "@/components/shared/AgentPipeline"
+import { AgentChip } from "@/components/shared/AgentChip"
+import { AgentIcon } from "@/components/shared/AgentIcon"
+import { PIPELINES } from "@/constants/agents"
+import { api, getErrorMessage, saveBlob } from "@/lib/api"
+import { formatTime } from "@/lib/format"
+import { useToast } from "@/hooks/useToast"
+import type { WeeklyReportResponse } from "@/lib/types"
 
-const REPORT_SECTIONS = [
-  "7-day meal log with nutrition breakdown",
-  "Daily calorie & carbohydrate trends",
-  "Glycemic load analysis per meal",
-  "Glucose readings & variability",
-  "Traffic light risk score summary",
-  "Drug-food interaction alerts",
-  "Personalised swap suggestions",
-  "Clinical notes for dietitian",
+const CONTENTS = [
+  "Meal log with traffic lights and risk",
+  "Calorie, carb and glycaemic-load trends",
+  "Glucose readings and time in range",
+  "Alerts and drug–food interactions",
+  "Swap suggestions and clinical notes",
 ]
 
-export function WeeklyPdfCard({ patientId }: { patientId: string }) {
-  const [loading, setLoading] = useState(false)
-  const [pdfUrl, setPdfUrl] = useState<string | null>(null)
-  const [error, setError] = useState("")
+type Stage = "idle" | "generating" | "downloading"
 
-  const handleGenerate = async () => {
-    setLoading(true)
-    setError("")
+function fileName(name: string): string {
+  const slug = name.trim().replace(/[^a-z0-9]+/gi, "_").replace(/^_|_$/g, "") || "patient"
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuala_Lumpur" }).format(new Date())
+  return `GlucoLens_weekly_${slug}_${day}.pdf`
+}
+
+export interface WeeklyPdfCardProps {
+  patientId: string
+  patientName: string
+}
+
+/**
+ * Weekly clinical PDF: runs the Report agent for this patient (POST /reports/weekly/{id}),
+ * then downloads the rendered PDF (GET /reports/download/{id}). If generation fails the
+ * PDF can still be downloaded, since the download renders from the current record.
+ */
+export function WeeklyPdfCard({ patientId, patientName }: WeeklyPdfCardProps) {
+  const toast = useToast()
+  const [stage, setStage] = useState<Stage>("idle")
+  const [result, setResult] = useState<WeeklyReportResponse | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [downloadedAt, setDownloadedAt] = useState<string | null>(null)
+
+  useEffect(() => {
+    setStage("idle")
+    setResult(null)
+    setError(null)
+    setDownloadedAt(null)
+  }, [patientId])
+
+  const download = async (): Promise<void> => {
+    setStage("downloading")
     try {
-      const response = await api.downloadReportForPatient(patientId)
-      const blob = new Blob([response.data], { type: "application/pdf" })
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement("a")
-      link.href = url
-      link.download = `GlucoLens_Report_${patientId.slice(0, 8)}.pdf`
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
-      URL.revokeObjectURL(url)
-      setPdfUrl("downloaded")
-    } catch {
-      setError("Failed to generate report. Please try again.")
+      const blob = await api.downloadReportForPatient(patientId)
+      saveBlob(blob, fileName(patientName))
+      setDownloadedAt(new Date().toISOString())
+      setError(null)
+      toast.success("Weekly report downloaded", fileName(patientName))
+    } catch (err) {
+      const msg = getErrorMessage(err, "Couldn't download the PDF.")
+      setError(msg)
+      toast.error("Couldn't download the PDF", msg)
     } finally {
-      setLoading(false)
+      setStage("idle")
     }
   }
 
+  const generate = async () => {
+    setError(null)
+    setStage("generating")
+    try {
+      const res = await api.generateReportForPatient(patientId)
+      setResult(res)
+      if (!res.success) toast.info("Report agent finished with warnings", "Downloading the PDF from the current record.")
+    } catch (err) {
+      const msg = getErrorMessage(err, "The report agent couldn't finish.")
+      setError(msg)
+      toast.error("Report generation failed", msg)
+      setStage("idle")
+      return
+    }
+    await download()
+  }
+
+  const busy = stage !== "idle"
+
   return (
-    <Card>
-      <div className="flex items-start justify-between mb-4">
-        <div>
-          <h3 className="text-base font-semibold text-slate-800">Weekly Clinical Report</h3>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Malaysian clinical standard · MOH T2DM guidelines · PDM format
-          </p>
-        </div>
-        <span className="text-2xl">📋</span>
-      </div>
-
-      <div className="rounded-xl bg-slate-50 border border-slate-100 p-3 mb-4">
-        <p className="text-xs font-medium text-slate-500 mb-2">Report includes:</p>
-        <div className="grid grid-cols-2 gap-1.5">
-          {REPORT_SECTIONS.map((s) => (
-            <span key={s} className="text-xs text-slate-500 flex gap-1.5">
-              <span className="text-emerald-500 shrink-0">✓</span>{s}
-            </span>
+    <Card padding="none" as="section" aria-labelledby="weekly-pdf-title" className="flex flex-col">
+      <CardHeader
+        as="h3"
+        icon={<AgentIcon agent="report" size="md" state={stage === "generating" ? "running" : "resting"} decorative />}
+        title={<span id="weekly-pdf-title">Weekly clinical report</span>}
+        description="A PDF for the record or to share with the care team."
+      />
+      <CardSection className="flex-1 space-y-4">
+        <ul className="space-y-1.5 text-sm text-gl-stone-600">
+          {CONTENTS.map((c) => (
+            <li key={c} className="flex gap-2">
+              <Check aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-gl-green" />
+              {c}
+            </li>
           ))}
-        </div>
-      </div>
+        </ul>
 
-      {pdfUrl ? (
-        <div className="space-y-2">
-          <div className="flex items-center gap-2 rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2">
-            <span>✅</span>
-            <p className="text-sm text-emerald-700 font-medium">Report ready</p>
-          </div>
+        {stage === "generating" && <AgentPipeline agents={PIPELINES.weekly_report} running title="Report pipeline" />}
+        {stage !== "generating" && result?.agent_trace && (
+          <AgentPipeline agents={PIPELINES.weekly_report} trace={result.agent_trace} variant="receipt" />
+        )}
+
+        {error && <ErrorState variant="inline" title="Something went wrong" message={error} />}
+
+        {downloadedAt && !busy && (
+          <p className="flex items-center gap-1.5 text-sm font-semibold text-gl-green-ink" role="status">
+            <Check aria-hidden="true" className="h-4 w-4" />
+            Downloaded at {formatTime(downloadedAt)}
+          </p>
+        )}
+      </CardSection>
+      <CardSection divided className="flex flex-wrap items-center gap-2">
+        <Button
+          variant="ink"
+          leftIcon={<FileText />}
+          loading={busy}
+          loadingText={stage === "generating" ? "Running report agent…" : "Preparing PDF…"}
+          onClick={() => void generate()}
+        >
+          {result ? "Regenerate & download" : "Generate & download"}
+        </Button>
+        {(result || error) && !busy && (
+          <Button variant="secondary" leftIcon={<Download />} onClick={() => void download()}>
+            Download PDF
+          </Button>
+        )}
+        {result?.pdf_url && !busy && (
           <a
-            href={pdfUrl}
+            href={result.pdf_url}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center justify-center gap-2 w-full rounded-xl bg-brand-600 text-white text-sm font-medium px-4 py-2.5 hover:bg-brand-700 transition-colors"
+            className="inline-flex items-center gap-1 rounded-pill px-2 text-sm font-semibold text-gl-stone-600 underline-offset-2 hover:text-gl-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
           >
-            Open PDF Report
+            Stored copy
+            <ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />
+            <span className="sr-only">(opens in a new tab)</span>
           </a>
-          <button
-            onClick={() => { setPdfUrl(null); setError("") }}
-            className="w-full text-xs text-slate-400 hover:text-slate-600 py-1"
-          >
-            Generate new report
-          </button>
-        </div>
-      ) : (
-        <>
-          <Button onClick={handleGenerate} loading={loading} className="w-full">
-            Generate Weekly Report
-          </Button>
-          {error && (
-            <p className="mt-2 text-xs text-amber-600">{error}</p>
-          )}
-        </>
-      )}
+        )}
+      </CardSection>
+      <CardSection divided className="!py-3">
+        <AgentChip agent="report" />
+      </CardSection>
     </Card>
   )
 }

@@ -1,9 +1,10 @@
 import { initializeApp, getApps, getApp } from "firebase/app"
 import { getAuth } from "firebase/auth"
-import { getFirestore } from "firebase/firestore"
-import { getDatabase } from "firebase/database"
-import { getStorage } from "firebase/storage"
 
+/**
+ * Firebase Web SDK — Auth only. All data (Firestore / RTDB) is read through the
+ * backend API, which enforces access; client rules deny direct reads.
+ */
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY!,
   authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN!,
@@ -17,7 +18,4 @@ const firebaseConfig = {
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig)
 
 export const auth = getAuth(app)
-export const db = getFirestore(app)
-export const rtdb = getDatabase(app)
-export const storage = getStorage(app)
 export default app

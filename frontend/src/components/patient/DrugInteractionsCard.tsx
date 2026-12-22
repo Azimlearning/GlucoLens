@@ -1,57 +1,65 @@
-import { Badge } from "@/components/shared/Badge"
-import { AgentTag } from "@/components/shared/AgentTag"
+import { useId } from "react"
 import clsx from "clsx"
+import { Pill, ShieldAlert } from "lucide-react"
+import { AgentChip } from "@/components/shared/AgentChip"
+import { Badge, type BadgeVariant } from "@/components/shared/Badge"
+import { titleCase } from "@/lib/format"
+import type { DrugInteraction } from "@/lib/types"
 
-interface Interaction {
-  food: string
-  medication: string
-  severity: string
-  note: string
+export interface DrugInteractionsCardProps {
+  interactions: DrugInteraction[]
+  className?: string
 }
 
-interface DrugInteractionsCardProps {
-  interactions: Interaction[]
+function severityVariant(s: string): BadgeVariant {
+  const v = s.toLowerCase()
+  if (v === "high" || v === "critical" || v === "severe") return "red"
+  if (v === "moderate" || v === "medium") return "amber"
+  return "default"
 }
 
-const SEVERITY_COLORS: Record<string, string> = {
-  low:      "text-gl-green bg-gl-green-soft border-transparent",
-  medium:   "text-gl-amber bg-gl-amber-soft border-transparent",
-  moderate: "text-gl-amber bg-gl-amber-soft border-transparent",
-  high:     "text-gl-red   bg-gl-red-soft   border-transparent",
-  critical: "text-gl-red   bg-gl-red-soft   border-transparent",
-}
-
-export function DrugInteractionsCard({ interactions }: DrugInteractionsCardProps) {
-  if (!interactions || interactions.length === 0) return null
-
+/**
+ * Medicine–food interaction warning. Shown first on a screen (before any good news),
+ * firm but calm: what to watch, and to talk to the care team — never "stop your medicine".
+ */
+export function DrugInteractionsCard({ interactions, className }: DrugInteractionsCardProps) {
+  const titleId = useId()
+  if (!interactions.length) return null
   return (
-    <div className="rounded-lg border border-gl-amber-soft bg-gl-amber-soft/40 p-4">
-      <div className="flex items-center gap-2 mb-3">
-        {/* Warning triangle SVG — no emoji */}
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <path d="M8 2 L14 13 L2 13 Z" fill="#F2E2BC" stroke="#B7791F" strokeWidth="1.4" strokeLinejoin="round" />
-          <line x1="8" y1="6.5" x2="8" y2="9.5" stroke="#B7791F" strokeWidth="1.4" strokeLinecap="round" />
-          <circle cx="8" cy="11" r="0.7" fill="#B7791F" />
-        </svg>
-        <p className="text-sm font-semibold text-gl-amber">Drug-Food Interactions</p>
+    <section
+      aria-labelledby={titleId}
+      className={clsx("relative overflow-hidden rounded-lg border border-gl-red/25 bg-gl-red-soft/50 p-5 sm:p-6", className)}
+    >
+      <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-gl-red" />
+      <div className="flex items-start gap-3">
+        <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gl-red text-white">
+          <ShieldAlert className="h-6 w-6" />
+        </span>
+        <div className="min-w-0">
+          <p className="eyebrow !text-gl-red-ink">Medicine check</p>
+          <h2 id={titleId} className="font-display text-h4 font-semibold text-gl-ink">
+            {interactions.length === 1 ? "This meal may affect your medicine" : `This meal may affect your medicines (${interactions.length})`}
+          </h2>
+          <p className="mt-1 text-sm text-gl-ink-soft">
+            Keep taking your medicine as prescribed. Read the note below and mention it to your dietitian or doctor.
+          </p>
+        </div>
       </div>
-      <ul className="space-y-3">
-        {interactions.map((item, i) => (
-          <li key={i} className="bg-gl-bg-elev rounded-md p-3 border border-gl-stone-100">
-            <div className="flex items-center justify-between mb-1 gap-2">
-              <span className="text-sm font-medium text-gl-ink truncate">
-                {item.food} + {item.medication}
-              </span>
-              <Badge
-                label={item.severity}
-                className={clsx(SEVERITY_COLORS[item.severity.toLowerCase()] ?? "text-gl-stone-500 bg-gl-stone-50 border-gl-stone-100")}
-              />
+      <ul className="mt-4 space-y-2.5">
+        {interactions.map((d, i) => (
+          <li key={`${d.food}-${d.medication}-${i}`} className="rounded-md border border-gl-red/15 bg-gl-bg-elev p-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <Pill aria-hidden="true" className="h-4 w-4 text-gl-red-ink" />
+              <p className="min-w-0 flex-1 text-[15px] font-semibold text-gl-ink">
+                {titleCase(d.food) || "This food"} <span className="font-normal text-gl-stone-500">with</span> {titleCase(d.medication) || "your medicine"}
+              </p>
+              <Badge variant={severityVariant(d.severity)}>{titleCase(d.severity) || "Caution"}</Badge>
             </div>
-            <p className="text-xs text-gl-stone-500">{item.note}</p>
+            {d.note && <p className="mt-2 text-sm leading-relaxed text-gl-ink-soft">{d.note}</p>}
           </li>
         ))}
       </ul>
-      <AgentTag label="Medication safety check" agent="3 (Drug check)" />
-    </div>
+      <AgentChip agent="clinical" label="Medicine safety check" className="mt-4" />
+    </section>
   )
 }
