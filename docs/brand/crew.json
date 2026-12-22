@@ -1,0 +1,593 @@
+{
+  "app": "GlucoLens",
+  "base": {
+    "label": "Malaysian food crew",
+    "why": "Every agent is a different Malaysian food; the shared face, outline, states and job props keep the set standard.",
+    "character": "per-agent",
+    "accessory": "none",
+    "body": "#FAF1DF",
+    "body_shade": "#E8D3AE",
+    "ink": "#1A1614",
+    "cheek": "#E8836B"
+  },
+  "agents": [
+    {
+      "id": "vision",
+      "name": "Vision Agent",
+      "role": "Identifies each dish and portion in the meal photo",
+      "prop": "camera",
+      "color": "#A8702A",
+      "character_name": "Nasi lemak",
+      "character_elements": [
+        [
+          "path",
+          {
+            "stroke": true,
+            "d": "M30 18.5c1.2 0 2.1.7 2.7 1.8l15 31.2c1.3 2.8-.6 6-3.7 6H16c-3.1 0-5-3.2-3.7-6l15-31.2c.6-1.1 1.5-1.8 2.7-1.8z",
+            "fill": "#8DBE6A"
+          }
+        ],
+        [
+          "path",
+          {
+            "d": "M30 21.5v6.5",
+            "fill": "none",
+            "stroke": "#5E9A45",
+            "stroke-width": "1.6",
+            "stroke-linecap": "round",
+            "opacity": "0.9"
+          }
+        ],
+        [
+          "path",
+          {
+            "d": "M26.5 26.5l-3.2 6.6",
+            "fill": "none",
+            "stroke": "#FFFFFF",
+            "stroke-width": "1.8",
+            "stroke-linecap": "round",
+            "opacity": "0.55"
+          }
+        ],
+        [
+          "path",
+          {
+            "stroke": true,
+            "d": "M13.4 50.5h33.2l1.8 3.6c.9 1.9-.4 3.9-2.5 3.9H14.1c-2.1 0-3.4-2-2.5-3.9z",
+            "fill": "#E6CFA0",
+            "stroke-width": "1.8"
+          }
+        ],
+        [
+          "path",
+          {
+            "d": "M18 54.3h9",
+            "fill": "none",
+            "stroke": "#B99A62",
+            "stroke-width": "1.4",
+            "stroke-linecap": "round"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "nutrition",
+      "name": "Nutrition Agent",
+      "role": "Matches dishes to the Malaysian food database and totals carbs, GL and sodium",
+      "prop": "apple",
+      "color": "#3E7A4E",
+      "character_name": "Onde-onde",
+      "character_elements": [
+        [
+          "circle",
+          {
+            "stroke": true,
+            "cx": "30",
+            "cy": "40.5",
+            "r": "18",
+            "fill": "#86C063"
+          }
+        ],
+        [
+          "path",
+          {
+            "d": "M21.5 26l2 1.1M28.5 23.4l1.4 1.6M35.5 24.6l-1.7 1.2M40.5 29l-1.9.5M18 31.2l1.9.2M31.5 28l-.5 1.8M25 29.6l1.7.7",
+            "fill": "none",
+            "stroke": "#FFFDF8",
+            "stroke-width": "2",
+            "stroke-linecap": "round"
+          }
+        ],
+        [
+          "path",
+          {
+            "d": "M16 48.5c2.5 5 7.5 8.2 14 8.2",
+            "fill": "none",
+            "stroke": "#5E9A45",
+            "stroke-width": "3",
+            "stroke-linecap": "round"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "clinical",
+      "name": "Clinical Agent",
+      "role": "Checks the meal against targets, medications and allergens",
+      "prop": "heart",
+      "color": "#2A6E6E",
+      "character_name": "Bubur",
+      "character_elements": [
+        [
+          "path",
+          {
+            "stroke": true,
+            "d": "M15.5 35c1.4-6.8 7.4-10.5 14.5-10.5S43.1 28.2 44.5 35",
+            "fill": "#F4EAD5"
+          }
+        ],
+        [
+          "circle",
+          {
+            "cx": "24",
+            "cy": "30.2",
+            "r": "1.3",
+            "fill": "#6BAA4B"
+          }
+        ],
+        [
+          "circle",
+          {
+            "cx": "33.5",
+            "cy": "28.6",
+            "r": "1.3",
+            "fill": "#6BAA4B"
+          }
+        ],
+        [
+          "circle",
+          {
+            "cx": "29",
+            "cy": "31.4",
+            "r": "1.2",
+            "fill": "#B4793A"
+          }
+        ],
+        [
+          "circle",
+          {
+            "cx": "37.5",
+            "cy": "31.6",
+            "r": "1.2",
+            "fill": "#B4793A"
+          }
+        ],
+        [
+          "path",
+          {
+            "stroke": true,
+            "d": "M10.5 34.5h39c0 13.5-8.4 24.5-19.5 24.5S10.5 48 10.5 34.5z",
+            "fill": "#F7FAFB"
+          }
+        ],
+        [
+          "path",
+          {
+            "d": "M13.6 51.5h32.8",
+            "fill": "none",
+            "stroke": "#7FA7C9",
+            "stroke-width": "3",
+            "stroke-linecap": "round"
+          }
+        ],
+        [
+          "path",
+          {
+            "d": "M20 55.6c2.8 1.4 6 2 10 2",
+            "fill": "none",
+            "stroke": "#D5E0E6",
+            "stroke-width": "2.4",
+            "stroke-linecap": "round"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "glucose",
+      "name": "Glucose Agent",
+      "role": "Links readings to meals and spots personal spike patterns",
+      "prop": "droplet",
+      "color": "#A63D5A",
+      "character_name": "Teh tarik",
+      "character_elements": [
+        [
+          "path",
+          {
+            "stroke": true,
+            "d": "M15.6 30.5c-4.4 0-6.4 3-6.4 6.5s2 6.5 6.4 6.5",
+            "fill": "none",
+            "stroke-width": "2.6"
+          }
+        ],
+        [
+          "path",
+          {
+            "stroke": true,
+            "d": "M15 23h30l-2.5 31.5c-.2 2.5-2.3 4.5-4.8 4.5H22.3c-2.5 0-4.6-2-4.8-4.5z",
+            "fill": "#CC925A"
+          }
+        ],
+        [
+          "path",
+          {
+            "d": "M15.3 24h29.4l-.5 6.4H15.8z",
+            "fill": "#F7E9D0"
+          }
+        ],
+        [
+          "path",
+          {
+            "d": "M15.8 30.6h28.4",
+            "fill": "none",
+            "stroke": "#E2C79F",
+            "stroke-width": "1.4",
+            "stroke-linecap": "round"
+          }
+        ],
+        [
+          "path",
+          {
+            "stroke": true,
+            "d": "M13.8 24c1.5-3 4-3.2 5.6-1.3 1.5-2.4 4.6-2.4 6 0 1.4-2.2 4.5-2.4 6.1-.2 1.6-2.2 4.6-2 6 .2 1.5-1.8 4-1.6 5.6 1.3z",
+            "fill": "#F7E9D0",
+            "stroke-width": "1.8"
+          }
+        ],
+        [
+          "path",
+          {
+            "d": "M20.2 34v13",
+            "fill": "none",
+            "stroke": "#FFFFFF",
+            "stroke-width": "1.8",
+            "stroke-linecap": "round",
+            "opacity": "0.55"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "alert",
+      "name": "Alert Agent",
+      "role": "Flags target breaches and notifies the patient and dietitian",
+      "prop": "bell",
+      "color": "#C0582A",
+      "character_name": "Cili padi",
+      "character_elements": [
+        [
+          "path",
+          {
+            "stroke": true,
+            "d": "M26.5 25.2c-7.8 2.8-12.2 9.8-12.2 18.3 0 9 6.5 15.5 14.5 15.5 3.8 0 6.6-1.6 8.6-4.6 4.4-6.6 9-14.6 9.4-21.4.3-5.2-3-8.8-8-9.4-4.2-.5-8.2 0-12.3 1.6z",
+            "fill": "#E0503D"
+          }
+        ],
+        [
+          "path",
+          {
+            "stroke": true,
+            "d": "M27.4 25.6c.6-3.2 3.2-5.2 6.8-5.2 2.8 0 4.8 1.4 5.6 3.6-3.6-.9-7.6.2-12.4 1.6z",
+            "fill": "#5E9A45",
+            "stroke-width": "1.8"
+          }
+        ],
+        [
+          "path",
+          {
+            "stroke": true,
+            "d": "M34.6 20.6c.2-3 1.8-5.4 4.6-6.8",
+            "fill": "none",
+            "stroke-width": "2.4"
+          }
+        ],
+        [
+          "path",
+          {
+            "d": "M19.8 39.5c.5-3.2 2.2-6 4.8-7.6",
+            "fill": "none",
+            "stroke": "#FFFFFF",
+            "stroke-width": "1.8",
+            "stroke-linecap": "round",
+            "opacity": "0.55"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "report",
+      "name": "Report Agent",
+      "role": "Compiles the week's meals and glucose into a clinical PDF",
+      "prop": "report",
+      "color": "#4B53A0",
+      "character_name": "Roti canai",
+      "character_elements": [
+        [
+          "path",
+          {
+            "stroke": true,
+            "d": "M30 21.5c10.5 0 18.5 8 18.5 18.5S40.5 58.5 30 58.5 11.5 50.5 11.5 40 19.5 21.5 30 21.5z",
+            "fill": "#EDC27A"
+          }
+        ],
+        [
+          "path",
+          {
+            "d": "M19 30.5c3-3.6 7-5.2 11.6-4.8M40.6 29.4c2.4 2.4 3.7 5 3.9 8M15.6 44.5c.6 3.5 2.4 6.4 5 8.4",
+            "fill": "none",
+            "stroke": "#C8893A",
+            "stroke-width": "1.7",
+            "stroke-linecap": "round"
+          }
+        ],
+        [
+          "ellipse",
+          {
+            "cx": "25.5",
+            "cy": "27.6",
+            "rx": "1.6",
+            "ry": "1",
+            "fill": "#B9772F"
+          }
+        ],
+        [
+          "ellipse",
+          {
+            "cx": "41.5",
+            "cy": "46",
+            "rx": "1.4",
+            "ry": "1",
+            "fill": "#B9772F"
+          }
+        ],
+        [
+          "ellipse",
+          {
+            "cx": "17.5",
+            "cy": "38",
+            "rx": "1.2",
+            "ry": "1.6",
+            "fill": "#B9772F"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "dashboard",
+      "name": "Dashboard Agent",
+      "role": "Packages results and pushes them live to each role",
+      "prop": "chart",
+      "color": "#5E5849",
+      "character_name": "Kuih lapis",
+      "character_elements": [
+        [
+          "rect",
+          {
+            "stroke": true,
+            "x": "13",
+            "y": "22",
+            "width": "34",
+            "height": "35.5",
+            "rx": "7",
+            "fill": "#FCE7EE"
+          }
+        ],
+        [
+          "path",
+          {
+            "d": "M13.3 27.4h33.4v4.6H13.3z",
+            "fill": "#E8749A"
+          }
+        ],
+        [
+          "path",
+          {
+            "d": "M13.3 50.4h33.4v4.2c-.6 1.6-1.6 2.6-3.2 2.9H16.5c-1.6-.3-2.6-1.3-3.2-2.9z",
+            "fill": "#E8749A"
+          }
+        ],
+        [
+          "path",
+          {
+            "d": "M15 22.6h30c.9.4 1.5 1 1.7 1.8v3H13.3v-3c.2-.8.8-1.4 1.7-1.8z",
+            "fill": "#F3A7BF"
+          }
+        ],
+        [
+          "rect",
+          {
+            "stroke": true,
+            "x": "13",
+            "y": "22",
+            "width": "34",
+            "height": "35.5",
+            "rx": "7",
+            "fill": "none"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "misinfo",
+      "name": "Fact-check Agent",
+      "role": "Weighs health claims against trusted sources and the patient's profile",
+      "prop": "warning",
+      "color": "#74407A",
+      "character_name": "Durian",
+      "character_elements": [
+        [
+          "path",
+          {
+            "stroke": true,
+            "d": "M30.00 21.49 L32.81 25.02 L36.70 22.63 L38.10 26.89 L42.60 25.94 L42.41 30.40 L46.97 30.99 L45.22 35.13 L49.30 37.20 L46.20 40.50 L49.30 43.80 L45.22 45.87 L46.97 50.01 L42.41 50.60 L42.60 55.06 L38.10 54.11 L36.70 58.37 L32.81 55.98 L30.00 59.51 L27.19 55.98 L23.30 58.37 L21.90 54.11 L17.40 55.06 L17.59 50.60 L13.03 50.01 L14.78 45.87 L10.70 43.80 L13.80 40.50 L10.70 37.20 L14.78 35.13 L13.03 30.99 L17.59 30.40 L17.40 25.94 L21.90 26.89 L23.30 22.63 L27.19 25.02z",
+            "fill": "#B9C25A",
+            "stroke-width": "1.8"
+          }
+        ],
+        [
+          "path",
+          {
+            "d": "M22 28.5l1.6-2.4 1.6 2.4M34.5 27l1.6-2.4 1.6 2.4M27.5 54l1.6-2.4 1.6 2.4",
+            "fill": "none",
+            "stroke": "#7E8A2E",
+            "stroke-width": "1.5",
+            "stroke-linecap": "round"
+          }
+        ],
+        [
+          "path",
+          {
+            "d": "M16.5 48c2.4 4.6 6.6 7.4 12 8",
+            "fill": "none",
+            "stroke": "#8F9A38",
+            "stroke-width": "2.6",
+            "stroke-linecap": "round"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "scheduling",
+      "name": "Scheduling Agent",
+      "role": "Drafts a focused consultation agenda from recent data",
+      "prop": "calendar",
+      "color": "#2C77A0",
+      "character_name": "Ketupat",
+      "character_elements": [
+        [
+          "path",
+          {
+            "stroke": true,
+            "d": "M28.5 21.5c-2-3.5-5.5-5.5-9-5.8 1.5 3.4 4.5 6 8.3 6.6",
+            "fill": "#6E9B3F",
+            "stroke-width": "1.6"
+          }
+        ],
+        [
+          "path",
+          {
+            "stroke": true,
+            "d": "M31.5 21.5c2-4 5.6-6.4 9.4-6.8-1.4 3.8-4.6 6.6-8.6 7.4",
+            "fill": "#6E9B3F",
+            "stroke-width": "1.6"
+          }
+        ],
+        [
+          "path",
+          {
+            "stroke": true,
+            "d": "M30 20.5c1.6 0 2.4.6 3.6 1.9l13 14.4c1.6 1.8 1.6 4.2 0 6L33.6 57.2c-2 2.2-5.2 2.2-7.2 0L13.4 42.8c-1.6-1.8-1.6-4.2 0-6l13-14.4c1.2-1.3 2-1.9 3.6-1.9z",
+            "fill": "#E6D58E"
+          }
+        ],
+        [
+          "path",
+          {
+            "d": "M21 30l17.5 19.5M25.5 25l17.5 19.5M38.5 30.5L21 50M34 25.5L16.5 45",
+            "fill": "none",
+            "stroke": "#BCA75C",
+            "stroke-width": "1.5",
+            "stroke-linecap": "round",
+            "opacity": "0.9"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "orchestrator",
+      "name": "Orchestrator",
+      "role": "Routes each event through the right agents and records what ran",
+      "prop": "nodes",
+      "color": "#8A8F2A",
+      "character_name": "Mangkuk tingkat",
+      "character_elements": [
+        [
+          "path",
+          {
+            "stroke": true,
+            "d": "M19 26v-7.5c0-2 1.5-3.5 3.5-3.5h15c2 0 3.5 1.5 3.5 3.5V26",
+            "fill": "none",
+            "stroke-width": "2.4"
+          }
+        ],
+        [
+          "rect",
+          {
+            "stroke": true,
+            "x": "14",
+            "y": "24.5",
+            "width": "32",
+            "height": "33.5",
+            "rx": "5",
+            "fill": "#EEF2F4"
+          }
+        ],
+        [
+          "circle",
+          {
+            "cx": "30",
+            "cy": "28.6",
+            "r": "1.7",
+            "fill": "#D9534F"
+          }
+        ],
+        [
+          "path",
+          {
+            "d": "M26.3 28.6c1-.9 1.9-.9 2.4 0M31.3 28.6c1-.9 1.9-.9 2.4 0",
+            "fill": "none",
+            "stroke": "#5E9A45",
+            "stroke-width": "1.2",
+            "stroke-linecap": "round"
+          }
+        ],
+        [
+          "rect",
+          {
+            "stroke": true,
+            "x": "12.5",
+            "y": "31.6",
+            "width": "35",
+            "height": "3",
+            "rx": "1.5",
+            "fill": "#C9D3D9",
+            "stroke-width": "1.6"
+          }
+        ],
+        [
+          "rect",
+          {
+            "stroke": true,
+            "x": "12.5",
+            "y": "49.2",
+            "width": "35",
+            "height": "3",
+            "rx": "1.5",
+            "fill": "#C9D3D9",
+            "stroke-width": "1.6"
+          }
+        ],
+        [
+          "path",
+          {
+            "d": "M17.8 37v8.5",
+            "fill": "none",
+            "stroke": "#FFFFFF",
+            "stroke-width": "1.8",
+            "stroke-linecap": "round",
+            "opacity": "0.55"
+          }
+        ]
+      ]
+    }
+  ]
+}

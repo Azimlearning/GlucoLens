@@ -1,0 +1,134 @@
+{
+  "app": "GlucoLens",
+  "base": {
+    "body": "#FAF1DF",
+    "body_shade": "#E8D3AE",
+    "ink": "#1A1614",
+    "cheek": "#E8836B",
+    "accessory": "none",
+    "label": "C. Ketupat",
+    "why": "Malaysian identity: a woven ketupat rice parcel, familiar to every Malaysian patient. Its palm-leaf tuft carries each agent's colour.",
+    "character": "custom",
+    "character_elements": [
+      [
+        "path",
+        {
+          "stroke": true,
+          "d": "M28.5 21.5c-2-3.5-5.5-5.5-9-5.8 1.5 3.4 4.5 6 8.3 6.6",
+          "fill": "C",
+          "stroke_width": 1.6
+        }
+      ],
+      [
+        "path",
+        {
+          "stroke": true,
+          "d": "M31.5 21.5c2-4 5.6-6.4 9.4-6.8-1.4 3.8-4.6 6.6-8.6 7.4",
+          "fill": "C",
+          "stroke_width": 1.6
+        }
+      ],
+      [
+        "path",
+        {
+          "stroke": true,
+          "d": "M30 20.5c1.6 0 2.4.6 3.6 1.9l13 14.4c1.6 1.8 1.6 4.2 0 6L33.6 57.2c-2 2.2-5.2 2.2-7.2 0L13.4 42.8c-1.6-1.8-1.6-4.2 0-6l13-14.4c1.2-1.3 2-1.9 3.6-1.9z",
+          "fill": "BODY"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "M21 30l17.5 19.5M25.5 25l17.5 19.5M38.5 30.5L21 50M34 25.5L16.5 45",
+          "fill": "none",
+          "stroke": "SHADE",
+          "stroke-width": "1.5",
+          "stroke-linecap": "round",
+          "opacity": "0.9"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "M17 46c2.5 4 6 7.5 10 9.5",
+          "fill": "none",
+          "stroke": "SHADE",
+          "stroke-width": "2.6",
+          "stroke-linecap": "round"
+        }
+      ]
+    ]
+  },
+  "agents": [
+    {
+      "id": "vision",
+      "name": "Vision Agent",
+      "role": "Identifies each dish and portion in the meal photo",
+      "prop": "camera",
+      "color": "#A8702A"
+    },
+    {
+      "id": "nutrition",
+      "name": "Nutrition Agent",
+      "role": "Matches dishes to the Malaysian food database and totals carbs, GL and sodium",
+      "prop": "apple",
+      "color": "#3E7A4E"
+    },
+    {
+      "id": "clinical",
+      "name": "Clinical Agent",
+      "role": "Checks the meal against targets, medications and allergens",
+      "prop": "heart",
+      "color": "#2A6E6E"
+    },
+    {
+      "id": "glucose",
+      "name": "Glucose Agent",
+      "role": "Links readings to meals and spots personal spike patterns",
+      "prop": "droplet",
+      "color": "#A63D5A"
+    },
+    {
+      "id": "alert",
+      "name": "Alert Agent",
+      "role": "Flags target breaches and notifies the patient and dietitian",
+      "prop": "bell",
+      "color": "#C0582A"
+    },
+    {
+      "id": "report",
+      "name": "Report Agent",
+      "role": "Compiles the week's meals and glucose into a clinical PDF",
+      "prop": "report",
+      "color": "#4B53A0"
+    },
+    {
+      "id": "dashboard",
+      "name": "Dashboard Agent",
+      "role": "Packages results and pushes them live to each role",
+      "prop": "chart",
+      "color": "#5E5849"
+    },
+    {
+      "id": "misinfo",
+      "name": "Fact-check Agent",
+      "role": "Weighs health claims against trusted sources and the patient's profile",
+      "prop": "warning",
+      "color": "#74407A"
+    },
+    {
+      "id": "scheduling",
+      "name": "Scheduling Agent",
+      "role": "Drafts a focused consultation agenda from recent data",
+      "prop": "calendar",
+      "color": "#2C77A0"
+    },
+    {
+      "id": "orchestrator",
+      "name": "Orchestrator",
+      "role": "Routes each event through the right agents and records what ran",
+      "prop": "nodes",
+      "color": "#8A8F2A"
+    }
+  ]
+}

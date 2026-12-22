@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 64 64" role="img" aria-label="Orchestrator, Routes each event through the right agents and records what ran">
+<title>Orchestrator, Routes each event through the right agents and records what ran</title>
+  <circle cx="32" cy="32" r="29" fill="#eaebd9" stroke="#8A8F2A" stroke-width="3"/>
+  <g transform="translate(32 32) scale(2.05) translate(-49 -49.5)">
+    <path d="M43 44h12M43 44l6 12M55 44l-6 12" fill="none" stroke="#1A1614" stroke-width="1.6" stroke-linecap="round"/>
+    <circle stroke="#1A1614" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" cx="43" cy="44" r="3" fill="#8A8F2A"/>
+    <circle stroke="#1A1614" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" cx="55" cy="44" r="3" fill="#8A8F2A"/>
+    <circle stroke="#1A1614" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" cx="49" cy="56" r="3" fill="#fff"/>
+  </g>
+</svg>

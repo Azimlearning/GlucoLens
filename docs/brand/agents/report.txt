@@ -1,0 +1,1 @@
+OK: colours are distinct and readable, and every prop is unique.
