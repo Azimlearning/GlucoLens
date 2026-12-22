@@ -90,13 +90,32 @@ The production system is engineered to integrate **MyDietCam** (Prof Moy, UTP), 
 
 | Event | Agents Invoked | Trigger |
 |---|---|---|
-| `meal_upload` | 1 → 2 → 3 → 5 → 7 | `POST /api/v1/meal/upload` |
+| `meal_upload` | 1 → 2 → 3 → (5) → 7 | `POST /api/v1/meals/upload` (dry run by default: Alert is skipped, nothing saved) |
+| `meal_confirm` | 5 → 7 | `POST /api/v1/meals/confirm` (saves the reviewed meal) |
 | `glucose_entry` | 4 → 5 → 7 | `POST /api/v1/glucose/entry` |
-| `misinformation_query` | 8 → 7 | `POST /api/v1/misinformation/check` |
-| `weekly_report` | 6 → 7 | `GET /api/v1/report/weekly/{patient_id}` |
-| `dashboard_load` | 7 only | `GET /api/v1/dashboard` |
+| `misinformation_query` | 8 → 7 | `POST /api/v1/misinfo/check` |
+| `weekly_report` | 6 → 7 | `POST /api/v1/reports/weekly[/{patient_id}]` |
+| `dashboard_load` | 4 → 7 | `GET /api/v1/dashboard/` (cached 5 min, cleared on writes) |
+
+Every response includes an `agent_trace` (status and timing per agent), which the app shows as a live pipeline.
+The full endpoint list and the orchestrator's guarantees are in `docs/Agent_Framework.md`.
 
 ## Detailed Agent Specifications
+
+Each agent has its own character in the app: a different Malaysian food, with a shared face and a prop for its job (see `frontend/DESIGN.md`, section 5).
+
+| | Agent | Character | What it does |
+|---|---|---|---|
+| <img src="docs/readme/agents/vision.svg" width="56" alt=""> | **Vision Agent** | Nasi lemak | Identifies each dish and portion in the meal photo |
+| <img src="docs/readme/agents/nutrition.svg" width="56" alt=""> | **Nutrition Agent** | Onde-onde | Matches dishes to the Malaysian food database and totals carbs, GL and sodium |
+| <img src="docs/readme/agents/clinical.svg" width="56" alt=""> | **Clinical Agent** | Bubur | Checks the meal against targets, medications and allergens |
+| <img src="docs/readme/agents/glucose.svg" width="56" alt=""> | **Glucose Agent** | Teh tarik | Links readings to meals and spots personal spike patterns |
+| <img src="docs/readme/agents/alert.svg" width="56" alt=""> | **Alert Agent** | Cili padi | Flags target breaches and notifies the patient and dietitian |
+| <img src="docs/readme/agents/report.svg" width="56" alt=""> | **Report Agent** | Roti canai | Compiles the week's meals and glucose into a clinical PDF |
+| <img src="docs/readme/agents/dashboard.svg" width="56" alt=""> | **Dashboard Agent** | Kuih lapis | Packages results and pushes them live to each role |
+| <img src="docs/readme/agents/misinfo.svg" width="56" alt=""> | **Fact-check Agent** | Durian | Weighs health claims against trusted sources and the patient's profile |
+| <img src="docs/readme/agents/scheduling.svg" width="56" alt=""> | **Scheduling Agent** | Ketupat | Drafts a focused consultation agenda from recent data |
+| <img src="docs/readme/agents/orchestrator.svg" width="56" alt=""> | **Orchestrator** | Mangkuk tingkat | Routes each event through the right agents and records what ran |
 
 Each agent within GlucoLens is implemented as a **LangGraph node**, functioning as a Python function `(state: GlucoLensState) -> dict` that returns a partial state update. Agents manage their own tools (Python functions decorated with `@tool` for LLM-callable functionality) and, where applicable, incorporate a single LLM-driven decision step. For a comprehensive breakdown of each agent's purpose, inputs, outputs, and tools, please refer to the full Product Requirements Document (`docs/GlucoLens_PRD_v2.md`).
 
@@ -120,7 +139,14 @@ npm run dev
 
 ### Seed demo data
 ```bash
-python scripts/seed_firestore.py
+python scripts/seed_firestore.py   # first time only: creates the demo accounts and profiles
+python scripts/seed_demo.py        # 14 days of recent meals, glucose, alerts and claims (re-runnable)
+```
+
+### Tests
+```bash
+python -m pytest backend/tests -q                                   # offline
+python scripts/smoke_test.py --base-url http://127.0.0.1:8000       # live check of every endpoint
 ```
 
 ## Demo Accounts
@@ -133,5 +159,8 @@ python scripts/seed_firestore.py
 ## Documentation
 
 - `docs/GlucoLens_PRD_v2.md` — Full Product Requirements Document
+- `docs/Agent_Framework.md` — How the agents, pipelines and orchestrator fit together
+- `frontend/DESIGN.md` — Design system and the agent crew
+- `docs/Polish_Pass_2026-12.md` — What changed in the December 2026 polish pass
 - `docs/File_Structure.md` — Canonical file tree
 - `docs/Checklist.md` — Build checklist

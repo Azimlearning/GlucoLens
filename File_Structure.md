@@ -11,13 +11,21 @@ This is the **canonical file structure** for the GlucoLens build. Every file lis
 glucolens/
 ├── backend/                    # FastAPI + LangGraph backend
 ├── frontend/                   # Next.js + Tailwind frontend
-├── docs/                       # PRD, Checklist, this file, CLAUDE.md
-├── scripts/                    # Seeding, dev helpers
-├── tests/                      # E2E and integration tests
+├── docs/                       # PRD, agent framework notes, brand assets, test pictures
+├── scripts/                    # Seeding, smoke test, dev helpers
+├── ml/                         # Training code for the local Malaysian-dish classifier (see "ML" below)
+├── tests/                      # E2E (Playwright) and fixtures
+├── firebase.json               # Points the Firebase CLI at the two rules files below (not auto-deployed)
+├── firestore.rules             # Read-only least privilege: owner + assigned dietitian; no client writes
+├── database.rules.json         # RTDB: /dashboard/$uid readable by $uid; no client writes
+├── pytest.ini                  # Backend test config (run from the repo root)
+├── CLAUDE.md                   # Claude Code project instructions
+├── File_Structure.md           # THIS FILE
 ├── .gitignore
-├── README.md
-└── docker-compose.yml          # Optional — for local Firebase emulator
+└── README.md
 ```
+
+The old flat copy of the backend (`GlucoLens Agent/`) was removed; `backend/` is the only backend.
 
 ---
 
@@ -25,105 +33,83 @@ glucolens/
 
 ```
 backend/
-├── main.py                          # FastAPI app entry. Mounts routers, CORS, middleware.
-├── config.py                        # Pydantic Settings class. Loads .env into typed object.
-├── requirements.txt                 # Pinned deps. See "Backend Dependencies" below.
+├── main.py                          # FastAPI app: routers, CORS, request-id/session-id middleware,
+│                                    #   JSON 500 handler (CORS-safe), version from config.APP_VERSION.
+├── config.py                        # Pydantic Settings (loads backend/.env), APP_VERSION, CORS origins.
+├── requirements.txt
+├── .env.example                     # Source of truth for backend env vars.
 │
 ├── agents/                          # One file per LangGraph agent. Each exports `node(state) -> dict`.
-│   ├── __init__.py                  # Re-exports all node functions for orchestrator.
-│   ├── orchestrator.py              # Agent 9. Builds and runs LangGraph subgraphs.
-│   ├── vision_agent.py              # Agent 1. Tools: recognize_food_items, search_malaysian_food,
-│   │                                # estimate_portion_size, decompose_mixed_dish, lookup_mydietcam_model,
-│   │                                # flag_unrecognized_item, lookup_fallback_dish.
-│   ├── nutrition_agent.py           # Agent 2. Tools: lookup_myfcd, lookup_gi_index,
-│   │                                # calculate_glycemic_load, estimate_missing_nutrients,
-│   │                                # check_allergens, aggregate_meal_totals.
-│   ├── clinical_agent.py            # Agent 3. Tools: fetch_patient_profile, compare_against_targets,
-│   │                                # lookup_moh_diabetic_guidelines, check_drug_food_interactions,
-│   │                                # generate_traffic_light, generate_swap_suggestions,
-│   │                                # calculate_meal_risk_score.
-│   ├── glucose_agent.py             # Agent 4. Tools: fetch_glucose_log, correlate_meal_glucose,
-│   │                                # detect_trigger_foods, compare_to_population_average,
-│   │                                # generate_insight_card.
-│   ├── alert_agent.py               # Agent 5. Tools: check_threshold_breach, calculate_breach_severity,
-│   │                                # create_alert_payload, push_to_dashboard_feed,
-│   │                                # send_telegram_alert (stub), send_email_alert (stub),
-│   │                                # log_alert_history.
-│   ├── report_agent.py              # Agent 6. Tools: fetch_week_meals, fetch_week_glucose,
-│   │                                # fetch_alert_history, fetch_misinformation_queries,
-│   │                                # calculate_week_summary, generate_trend_chart,
-│   │                                # compile_pdf_report, upload_pdf_to_storage, notify_dietitian.
-│   ├── dashboard_agent.py           # Agent 7. Tools: fetch_agent_outputs, determine_user_role,
-│   │                                # build_patient_view, build_dietitian_view,
-│   │                                # push_realtime_to_firebase, format_for_chart,
-│   │                                # generate_ui_summary, cache_view_state, localize_strings.
-│   └── misinfo_agent.py             # Agent 8. Tools: extract_claim, fetch_url_content,
-│                                    # search_pubmed, search_cochrane, search_moh_guidelines,
-│                                    # search_who_guidelines, search_diabetes_associations,
-│                                    # check_against_patient_profile, classify_verdict,
-│                                    # generate_explanation, append_disclaimer,
-│                                    # log_query_for_dietitian.
+│   ├── __init__.py                  # Re-exports all agent modules.
+│   ├── orchestrator.py              # Agent 9. Pipelines per event, per-node timeout + fallback,
+│   │                                #   agent_trace, dashboard cache, safe public errors, audit log.
+│   ├── vision_agent.py              # Agent 1. Food recognition: local ONNX dish classifier (hints +
+│   │                                #   LLM-down fallback) + vision LLM.
+│   ├── nutrition_agent.py           # Agent 2. Nutrition DB lookup, GI/GL, LLM estimate fallback.
+│   ├── clinical_agent.py            # Agent 3. Targets, traffic light, risk score + breakdown, swaps.
+│   ├── glucose_agent.py             # Agent 4. Reading insights, meal↔glucose correlation, triggers.
+│   ├── alert_agent.py               # Agent 5. Threshold breaches → Firestore + RTDB (patient + dietitian).
+│   ├── report_agent.py              # Agent 6. Weekly PDF brief (build_report_pdf for downloads).
+│   ├── dashboard_agent.py           # Agent 7. Role-aware dashboard payload → RTDB live channel.
+│   ├── misinfo_agent.py             # Agent 8. Claim extraction, evidence search, verdict + disclaimer.
+│   └── scheduling_agent.py          # Meeting-plan agenda for patient/dietitian reviews.
 │
 ├── tools/                           # Cross-agent utilities. Pure functions + thin clients.
-│   ├── __init__.py
-│   ├── firebase_tools.py            # Wrappers: firestore.read, firestore.write, rtdb.set,
-│   │                                # storage.upload, auth.verify_token. Single Firestore + RTDB client.
-│   ├── openai_tools.py              # Wrappers: chat_completion, vision_completion, embed.
-│   │                                # Includes retry + exponential backoff.
-│   ├── tavily_tools.py              # Wrapper: tavily_search(query, depth, domains).
-│   ├── pdf_tools.py                 # ReportLab helpers: doc_template, header_block,
-│   │                                # table_from_dict, image_block.
-│   ├── prompts.py                   # ALL LLM prompt templates as named constants.
-│   │                                # VISION_SYSTEM_PROMPT, SWAP_PROMPT, CLAIM_EXTRACTION_PROMPT, etc.
-│   ├── nutrition_db.json            # 30 Malaysian dishes. Ground truth for Agent 2.
-│   ├── drug_food_interactions.py    # DRUG_FOOD_INTERACTIONS dict.
-│   ├── moh_guidelines.py            # MOH_GUIDELINES dict.
-│   ├── population_averages.py       # POPULATION_AVERAGES dict for Agent 4.
-│   └── normalize.py                 # _normalize(text), _parse_iso, _pct_over, _pct_under helpers.
+│   ├── firebase_tools.py            # Admin SDK clients + normalized fetch_user / fetch_patient_profile, writes.
+│   ├── profile_tools.py             # Normalizers: profile, user, meal, alert, glucose, misinfo (legacy-tolerant).
+│   ├── patient_data.py              # Read helpers: recent meals/glucose/alerts/misinfo, caseload, overview.
+│   ├── openai_tools.py              # chat_completion / chat_json / vision wrappers with retries.
+│   ├── tavily_tools.py              # tavily_search wrapper.
+│   ├── pdf_tools.py                 # ReportLab helpers.
+│   ├── prompts.py                   # ALL LLM prompt templates + DISCLAIMER_TEXT.
+│   ├── nutrition_db.json            # Malaysian dishes (per 100 g). Ground truth for Agent 2.
+│   ├── food_classifier.py           # Local Malaysian-dish classifier: classify_image() via onnxruntime
+│   │                                #   (lazy singleton, never raises) + DB-name helpers.
+│   ├── food_model/                  # Committed model artefacts (built by ml/train_food_classifier.py):
+│   │   ├── malaysian_food.onnx      #   EfficientNet-B0, logits over the classes in labels.json.
+│   │   ├── labels.json              #   index -> nutrition_db.json dish name (+ "other").
+│   │   └── model_meta.json          #   preprocessing, LLM-down fallback threshold, test metrics.
+│   ├── gi_index.py                  # Curated glycaemic index lookups.
+│   ├── drug_food_interactions.py    # Drug–food interaction matrix.
+│   ├── moh_guidelines.py            # MOH CPG reference values.
+│   ├── population_averages.py       # Population post-meal glucose averages for Agent 4.
+│   └── normalize.py                 # Food-name / number / ISO-time helpers.
 │
-├── models/                          # Pydantic + TypedDict models.
-│   ├── __init__.py
-│   ├── state.py                     # GlucoLensState TypedDict + EMPTY_STATE constant.
-│   ├── requests.py                  # API request models: MealUploadRequest, GlucoseEntryRequest,
-│   │                                # MisinfoRequest.
-│   ├── responses.py                 # API response models matching the same shapes.
-│   └── domain.py                    # Patient, Meal, Alert, MisinfoQuery dataclasses.
+├── models/
+│   ├── state.py                     # GlucoLensState TypedDict + EMPTY_STATE, EVENT_TYPES, merge_unique reducer.
+│   ├── requests.py                  # API request models.
+│   └── responses.py                 # API response models (all pipeline responses carry agent_trace).
 │
-├── routers/                         # FastAPI routers. Each calls orchestrator.run().
-│   ├── __init__.py
-│   ├── meal.py                      # POST /meal/upload
+├── routers/                         # Thin FastAPI routers (/api/v1/...).
+│   ├── common.py                    # session id + pipeline response envelope (sanitized errors).
+│   ├── meals.py                     # POST /meals/upload, POST /meals/confirm, GET|DELETE /meals/{id}
 │   ├── glucose.py                   # POST /glucose/entry
-│   ├── misinfo.py                   # POST /misinformation/check
-│   ├── report.py                    # GET /report/weekly/{patient_id}
-│   ├── dashboard.py                 # GET /dashboard
-│   ├── patients.py                  # GET /patients  (dietitian only)
-│   ├── alerts.py                    # GET /alerts/{patient_id}
+│   ├── misinfo.py                   # POST /misinfo/check
+│   ├── reports.py                   # POST /reports/weekly[/{pid}], GET /reports/download[/{pid}]
+│   ├── dashboard.py                 # GET /dashboard/?patient_id=
+│   ├── alerts.py                    # POST /alerts/seen, GET /alerts/recent
+│   ├── patients.py                  # GET /patients, /patients/{pid}[/overview|/meals|/glucose|/alerts],
+│   │                                #   POST /patients/{pid}/misinfo/{qid}/discussed
+│   ├── scheduling.py                # POST /scheduling/meeting-plan/{pid}
 │   └── health.py                    # GET /health  (no auth)
 │
-├── middleware/                      # FastAPI middleware.
-│   ├── __init__.py
-│   ├── auth.py                      # verify_firebase_jwt dependency.
-│   ├── logging.py                   # Request/response structured logging.
-│   └── error_handler.py             # Global exception handler → JSON response.
+├── middleware/
+│   └── auth.py                      # require_user, require_patient, require_dietitian,
+│                                    #   require_patient_access, assert_can_access_patient.
 │
-├── utils/                           # Generic utilities.
-│   ├── __init__.py
+├── utils/
 │   ├── logging.py                   # agent_logger(name) → structlog logger.
-│   ├── cache.py                     # In-memory LRU caches.
-│   ├── timeout.py                   # asyncio timeout wrapper.
-│   └── uuid.py                      # session_id generator.
+│   ├── cache.py                     # Thread-safe TTL/LRU caches.
+│   └── timeout.py                   # asyncio timeout wrapper.
 │
-└── tests/                           # Pytest suite.
-    ├── __init__.py
-    ├── conftest.py                  # Firebase emulator fixtures, sample state objects.
-    ├── unit/
-    │   ├── test_nutrition_agent.py
-    │   ├── test_clinical_agent.py
-    │   ├── test_alert_agent.py
-    │   └── test_glucose_agent.py
-    └── integration/
-        ├── test_meal_pipeline.py    # End-to-end meal upload through all 5 agents.
-        └── test_misinfo_pipeline.py # End-to-end misinfo check.
+└── tests/                           # Offline pytest suite (in-memory Firestore/RTDB fakes).
+    ├── conftest.py                  # Fakes, demo users in their real legacy shapes, auth patching.
+    ├── unit/                        # test_<agent>_agent.py, test_profile_tools, test_patient_data,
+    │                                #   test_auth, test_orchestrator, test_normalize, test_pdf_tools,
+    │                                #   test_food_classifier, ...
+    ├── fixtures/                    # nasi_lemak.jpg, satay.jpg (PD/CC0, see CREDITS.md) for real inference.
+    └── api/
+        └── test_routes.py           # HTTP contract: auth rules, status codes, side effects.
 ```
 
 ### Backend Dependencies (`requirements.txt`)
@@ -156,6 +142,10 @@ beautifulsoup4==4.12.3
 reportlab==4.2.0
 matplotlib==3.9.0
 
+# Local Malaysian-dish classifier (CPU inference only; training deps live in ml/requirements-train.txt)
+onnxruntime
+numpy
+
 # Logging
 structlog==24.1.0
 
@@ -172,94 +162,75 @@ pytest-asyncio==0.23.6
 frontend/
 ├── package.json
 ├── tsconfig.json
-├── tailwind.config.ts
+├── tailwind.config.js               # Design tokens (see DESIGN.md).
 ├── next.config.js
 ├── postcss.config.js
-├── .env.local                       # NEXT_PUBLIC_* vars.
+├── .env.local.example               # NEXT_PUBLIC_* vars (copy to .env.local).
+├── DESIGN.md                        # Design system: tokens, components, agent crew, data layer.
 │
 ├── public/
-│   ├── logo.svg
-│   ├── favicon.ico
-│   └── seeds/                       # Static seed images for demo (Rahman's nasi lemak photo, etc.)
-│       └── nasi_lemak_rahman.jpg
+│   ├── favicon.svg
+│   ├── logo-mark.svg
+│   └── agents/<id>-badge.svg        # Small agent-crew badges (generated, see docs/brand/).
 │
 └── src/
-    ├── pages/                       # Next.js Pages Router (simpler than App Router for 72h build).
-    │   ├── _app.tsx                 # Firebase init, AuthProvider wrapper, global styles.
-    │   ├── _document.tsx            # HTML shell.
-    │   ├── index.tsx                # Login form / role-based redirect.
-    │   ├── login.tsx                # Login form (alias of index).
-    │   │
+    ├── pages/                       # Next.js Pages Router.
+    │   ├── _app.tsx                 # AuthProvider + ToastProvider + global styles.
+    │   ├── _document.tsx
+    │   ├── index.tsx                # Sign-in + role-based redirect.
     │   ├── patient/
-    │   │   ├── index.tsx            # Patient dashboard (main view).
-    │   │   ├── history.tsx          # Meal history (scrollable timeline).
-    │   │   └── misinfo.tsx          # Misinformation checker page.
-    │   │
-    │   ├── dietitian/
-    │   │   ├── index.tsx            # Caseload table.
-    │   │   └── [patient_id].tsx     # Patient drilldown (dynamic route).
-    │   │
-    │   └── api/                     # Empty — backend is FastAPI, not Next API routes.
+    │   │   ├── index.tsx            # Home: latest glucose, time in range, meals, alerts.
+    │   │   ├── log.tsx              # Log a meal (photo → review → save) or a glucose reading.
+    │   │   ├── history.tsx          # Meal history.
+    │   │   ├── trends.tsx           # Glucose band + meal-risk charts, nutrient averages.
+    │   │   ├── check.tsx            # Health-claim checker (misinfo agent).
+    │   │   ├── misinfo.tsx          # Redirects to /patient/check (old link).
+    │   │   ├── care.tsx             # Dietitian, weekly PDF, visit prep.
+    │   │   └── profile.tsx
+    │   └── dietitian/
+    │       ├── index.tsx            # Caseload sorted by risk, search + filters.
+    │       ├── [patient_id].tsx     # Patient record: ?tab=overview|meals|alerts|claims|consultation.
+    │       └── inbox.tsx            # Caseload-wide alert inbox.
     │
-    ├── components/                  # Presentational React components.
-    │   ├── auth/
-    │   │   ├── LoginForm.tsx
-    │   │   ├── ProtectedRoute.tsx   # Higher-order wrapper checking role + auth state.
-    │   │   └── LogoutButton.tsx
-    │   │
-    │   ├── patient/
-    │   │   ├── MealUpload.tsx           # Drag-and-drop + camera. Calls /api/v1/meals/upload.
-    │   │   │                            # Shows image preview, ingredient breakdown, 6-macro totals.
-    │   │   ├── IngredientBreakdown.tsx  # Per-item card: components chips + macro bars + sodium.
-    │   │   ├── AgentStatusTicker.tsx    # Live progress bar with ✓/⏳ per agent.
-    │   │   ├── TrafficLight.tsx         # 🟢/🟡/🔴 grid for 4 nutrients.
-    │   │   ├── MealBreakdown.tsx        # Per-item nutrition table (used in MealHistory).
-    │   │   ├── RecommendationsList.tsx
-    │   │   ├── DrugInteractionsCard.tsx
-    │   │   ├── AlertFeed.tsx            # RTDB-subscribed live alert list.
-    │   │   ├── MisinfoChecker.tsx       # Textarea + verdict card.
-    │   │   ├── VerdictCard.tsx          # Verdict + explanation + sources.
-    │   │   ├── MealHistory.tsx          # Scrollable list with thumbnails.
-    │   │   ├── MealCard.tsx             # Single meal row (used in history).
-    │   │   ├── GlucoseInsightCard.tsx
-    │   │   ├── DashboardSummaryCard.tsx # Greeting + avg glucose + meal count + AI summary.
-    │   │   │                            # Shown at top of patient dashboard on every visit.
-    │   │   └── WeeklyReportCard.tsx     # Trigger weekly PDF report generation; show download link.
-    │   │
-    │   ├── dietitian/
-    │   │   ├── CaseloadTable.tsx    # Sorted by risk score.
-    │   │   ├── PatientDrilldown.tsx
-    │   │   ├── MisinfoLog.tsx
-    │   │   ├── WeeklyPdfCard.tsx
-    │   │   └── AlertHistoryTable.tsx
-    │   │
-    │   └── shared/
-    │       ├── Card.tsx             # Standard rounded-2xl card wrapper.
-    │       ├── Button.tsx
-    │       ├── Spinner.tsx
-    │       ├── Badge.tsx            # Severity / verdict badge.
-    │       ├── EmptyState.tsx
-    │       └── ErrorBoundary.tsx
+    ├── components/
+    │   ├── brand/                   # Agent crew (generated): AgentAvatar.tsx, crew.ts, agent-avatar.css.
+    │   ├── patient/                 # PatientShell, MealLogFlow, MealPhotoPicker, MealItemCard, MealVerdictHero,
+    │   │                            # RiskBreakdownCard, SwapSuggestions, GlucoseEntryForm, GlucoseTrendChart,
+    │   │                            # ClaimVerdictCard, WeeklyReportCard, AppointmentPrepCard, … (+ pure helpers
+    │   │                            # mealMath.ts, glucoseStatus.ts, chartTheme.ts, barWidth.ts).
+    │   ├── dietitian/               # DietitianShell, CaseloadTable, CaseloadStats, NeedsAttentionCard, MealLog,
+    │   │                            # AlertList, AlertHistory, HealthClaimLog, MeetingPlanCard, WeeklyPdfCard,
+    │   │                            # PatientProfileCard, RiskBandBadge, …
+    │   └── shared/                  # AppShell, Card, Button, IconButton, Badge, Input/Select/TextArea/Field,
+    │                                # Modal, Tabs, SegmentedControl, Skeleton, Spinner, EmptyState, ErrorState,
+    │                                # ErrorBoundary, ProtectedRoute, AgentPipeline, AgentChip, AgentIcon,
+    │                                # RiskGauge, TrafficLight, MetricTile, ProgressRing, Logo, UserMenu, …
     │
-    ├── hooks/                       # Custom React hooks.
-    │   ├── useAuth.ts               # Firebase auth state + role.
-    │   ├── useRealtimeDashboard.ts  # Subscribes to /dashboard/{uid}/live.
-    │   ├── useAlertFeed.ts          # Subscribes to /dashboard/{uid}/alerts.
-    │   ├── useMealHistory.ts        # Firestore listener.
-    │   └── useMisinfoLog.ts         # Firestore listener (dietitian).
+    ├── hooks/                       # Data hooks — all reads go through the backend API.
+    │   ├── useApiQuery.ts           # Generic fetch/loading/error/refetch.
+    │   ├── usePatientOverview.ts    # GET /patients/{id}/overview.
+    │   ├── usePatientRecords.ts     # Meals, glucose, alerts (cheap 60 s background check for new alerts).
+    │   ├── usePatientInsights.ts
+    │   ├── useCaseload.ts
+    │   ├── useDietitianDashboard.ts
+    │   ├── useDietitianMeetingPlan.ts
+    │   ├── useDietitianActions.ts
+    │   ├── useAgentPipeline.ts      # Animated agent progress while a pipeline call runs.
+    │   ├── usePrefersReducedMotion.ts
+    │   └── useToast.ts
     │
-    ├── lib/                         # Non-React utilities.
-    │   ├── firebase.ts              # Firebase JS SDK init. Exports auth, db, rtdb, storage.
-    │   ├── api.ts                   # Axios/fetch client for backend. Auto-attaches JWT.
-    │   ├── types.ts                 # TypeScript interfaces mirroring backend schemas.
-    │   ├── constants.ts             # Color tokens, severity labels.
-    │   └── format.ts                # Date/number formatters, pct, mmol/L, etc.
+    ├── lib/
+    │   ├── firebase.ts              # Firebase JS SDK — exports `auth` only.
+    │   ├── api.ts                   # Axios client: JWT attach, 401 refresh, getErrorMessage().
+    │   ├── normalize.ts             # Tolerant parsing of API payloads (legacy field names).
+    │   ├── types.ts                 # All shared TypeScript types.
+    │   ├── constants.ts             # Risk bands, disclaimer, labels.
+    │   ├── agentTrace.ts            # agent_trace helpers.
+    │   └── format.ts                # Date/number formatters.
     │
-    ├── styles/
-    │   └── globals.css              # Tailwind directives + base resets.
-    │
-    └── contexts/
-        └── AuthContext.tsx          # Provides user + role across the tree.
+    ├── constants/agents.ts          # Agent ids, names, pipeline order.
+    ├── contexts/                    # AuthContext (user + role), ToastContext.
+    └── styles/globals.css
 ```
 
 ### Frontend Dependencies (`package.json` — key entries)
@@ -293,11 +264,32 @@ frontend/
 
 ```
 scripts/
-├── seed_firestore.py           # Creates demo users + Rahman's profile + 7 days of meals + glucose.
+├── seed_demo.py                # Recent 14-day seed-tagged history for Rahman + Mei Ling (non-destructive;
+│                               #   --dry-run, --clean-seed). Also merges canonical profile fields + targets.
+├── smoke_test.py               # Live check of every endpoint for both roles against a running backend.
+├── seed_firestore.py           # First-time setup: Auth users + legacy-shape profiles and May 2026 data.
+├── create_demo_users.py        # Auth users only.
 ├── seed_storage.py             # Uploads sample meal images to Firebase Storage.
 ├── warmup.py                   # Pings OpenAI, Tavily, Firebase to warm cold starts.
 ├── generate_demo_pdf.py        # Pre-generates Rahman's weekly PDF as backup.
-└── reset_demo.py               # Clears all dynamic data, keeps profile + seed meals.
+└── reset_demo.py               # DESTRUCTIVE: clears all meals/glucose/alerts/misinfo (seeded or not).
+```
+
+---
+
+## ML (local Malaysian-dish classifier)
+
+```
+ml/
+├── prepare_dataset.py          # Downloads -> ml/data/prepared/{train_pool,eval_myfood11}/<dish>/ + manifest.json
+│                               #   (maps source classes to nutrition_db.json names; reads image bytes only).
+├── train_food_classifier.py    # Seeded CPU transfer learning, test metrics, ONNX export + parity check;
+│                               #   writes backend/tools/food_model/* and ml/results.md.
+├── requirements-train.txt      # CPU torch/torchvision/onnx for ml/.venv-train (NOT the backend venv).
+├── results.md                  # Held-out test report (top-1/top-3, per class, confusions, OOD check).
+├── data/                       # gitignored: downloaded datasets + prepared images.
+├── runs/                       # gitignored: checkpoints, training logs.
+└── .venv-train/                # gitignored: training virtualenv.
 ```
 
 ---
@@ -307,6 +299,7 @@ scripts/
 ```
 docs/
 ├── GlucoLens_PRD_v2.md        # Product Requirements Document (this build).
+├── Food_Model.md               # Local Malaysian-dish classifier: data, licences, training, results, retraining.
 ├── File_Structure.md           # THIS FILE.
 ├── Checklist.md                # 72-hour build checklist.
 ├── CLAUDE.md                   # Claude Code project instructions.
@@ -391,7 +384,7 @@ This order minimizes blocking dependencies:
 6. `backend/agents/misinfo_agent.py` + `glucose_agent.py` + `report_agent.py`
 7. `backend/agents/orchestrator.py`
 8. `backend/routers/*.py` + `backend/main.py`
-9. `scripts/seed_firestore.py` + `scripts/seed_storage.py`
+9. `scripts/seed_firestore.py` + `scripts/seed_storage.py` (later: `scripts/seed_demo.py`)
 10. Frontend: `lib/firebase.ts` → `lib/api.ts` → `lib/types.ts` → `contexts/AuthContext.tsx`
 11. Frontend: `pages/index.tsx` (login) → `pages/patient/index.tsx` → `pages/dietitian/index.tsx`
 12. Frontend components (in the order patient flow → dietitian flow)

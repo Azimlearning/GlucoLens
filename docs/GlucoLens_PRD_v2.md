@@ -213,9 +213,24 @@ def node(state: GlucoLensState) -> dict:
 **State slice produced:**
 - `meal_items: list[dict]`
 - `unrecognized_items: list[dict]`
-- `recognition_method: str` (`"gpt4v"`, `"mydietcam"`, `"gpt4v+tavily"`, `"fallback"`)
+- `recognition_method: str` (`"gpt4v"`, `"gpt4v+local"`, `"gpt4v+tavily"`, `"local_model"`, `"mydietcam"`, `"no_input"`, `"error"`)
+- `local_candidates: list[dict]` (local classifier top-3 `[{name, confidence}]`)
 
 #### Tools
+
+##### `food_classifier.classify_image(image_base64, top_k=3) -> list[dict]` (`backend/tools/food_classifier.py`)
+Local Malaysian-dish classifier (EfficientNet-B0, ONNX, CPU, about 20-40 ms per photo). Trained on free-licence
+Wikimedia Commons photos; labels are `nutrition_db.json` dish names, so it recognises the **whole dish**
+("Nasi Lemak", never "coconut rice + sambal"). It runs before the LLM call (`run_local_classifier`, time-boxed) and:
+- passes its candidates to the LLM as hints for the main dish (`VISION_LOCAL_HINT` in `prompts.py`); the LLM still
+  lists every separately served item;
+- maps LLM names that clearly match a candidate onto the exact DB name (`apply_local_candidates`); agreement with the
+  local top-1 gives `recognition_method = "gpt4v+local"`;
+- if the LLM fails, times out or returns nothing and the local top-1 clears the tuned threshold
+  (`model_meta.json` → `fallback_threshold`, and beats the "other" class), builds `meal_items` from it alone
+  (`recognition_method = "local_model"`, default portion by DB category, region `MY`, flagged for confirmation).
+Returns `[]` (never raises) when onnxruntime or the model file is missing. Data, training and results:
+`docs/Food_Model.md`.
 
 ##### `recognize_food_items(image_base64: str) -> list[dict]`
 Primary recognition. **Stable interface** — backed by GPT-4V in this build, swappable to MyDietCam in production.
@@ -310,6 +325,8 @@ Triggered when `meal_items[i].name` matches a known composite pattern: `["mixed 
 
 ##### `lookup_mydietcam_model(dish_name: str) -> dict | None`
 **Production hook.** Currently returns `None`. The interface is preserved so MyDietCam can be wired in post-license.
+It is separate from the local open-data classifier above; once licensed, MyDietCam takes precedence over the
+LLM + local-model path.
 
 ```python
 def lookup_mydietcam_model(dish_name: str) -> dict | None:
@@ -1691,60 +1708,35 @@ function isDietitianOf(dietitianUid, patientUid) {
 
 ## 10. Frontend Views & Components
 
-### Routing (Next.js App Router)
+### Routing (Next.js Pages Router)
 
 ```
-/                       — Login (redirects by role after auth)
-/login                  — Login form
-/patient                — Patient dashboard
-/patient/history        — Meal history with thumbnails
-/patient/misinfo        — Misinformation checker
-/dietitian              — Caseload table
-/dietitian/[patient_id] — Patient drilldown
+/                          — Sign in (redirects by role)
+/patient                   — Home: latest glucose, time in range, recent meals, alerts
+/patient/log               — Log a meal (photo → review portions → save) or a glucose reading
+/patient/history           — Meal history
+/patient/trends            — Glucose band, meal-risk bars, nutrient averages
+/patient/check             — Health-claim checker (/patient/misinfo redirects here)
+/patient/care              — Dietitian, weekly PDF report, visit preparation
+/patient/profile           — Profile and medications
+/dietitian                 — Caseload sorted by risk, with search and filters
+/dietitian/[patient_id]    — Patient record; tabs via ?tab=overview|meals|alerts|claims|consultation
+/dietitian/inbox           — Caseload-wide alert inbox
 ```
 
-### Patient Components
+### Components and data flow
 
-| Component | Purpose | Key Props/State |
-|---|---|---|
-| `DashboardSummaryCard.tsx` | **Always-visible** greeting card with avg glucose, meal count, avg risk, and AI summary from Agent 7. Calls `/dashboard/` on mount to trigger RTDB refresh. | `uid`, `name`; uses `useRecentGlucose`, `useRecentMeals`, `useRealtimeDashboard` |
-| `MealUpload.tsx` | Drag-and-drop or camera capture. Shows uploaded image preview. After analysis shows 6-macro totals + ingredient breakdown + traffic lights + recommendations + drug interactions. | internal state; calls `POST /api/v1/meals/upload` |
-| `IngredientBreakdown.tsx` | Per-item card showing: food name + portion, components as ingredient chips, macro bar chart (carbs/protein/fat/fibre), per-portion sodium, confidence badge, allergen alert. | `items: MealItemDetail[]` |
-| `AgentStatusTicker.tsx` | Live progress of agent pipeline | renders ✓/⏳ per agent stage |
-| `TrafficLight.tsx` | 🟢/🟡/🔴 per nutrient | `data: {carbs, gl, sodium, protein}` |
-| `MealBreakdown.tsx` | Per-item nutrition table (used in MealHistory) | `items: NutritionItem[]` |
-| `RecommendationsList.tsx` | Swap suggestions | `recs: string[]` |
-| `DrugInteractionsCard.tsx` | Flag drug-food risks | `interactions: Interaction[]` |
-| `AlertFeed.tsx` | Live alert stream | RTDB subscription on `/dashboard/{uid}/alerts` |
-| `MisinfoChecker.tsx` | Textarea + verdict card | `verdict, explanation, sources` |
-| `MealHistory.tsx` | Scrollable past meals | Firestore listener on `patients/{uid}/meals` |
-| `GlucoseInsightCard.tsx` | Trigger food insight | `insight: {headline, severity, action}` |
-| `WeeklyReportCard.tsx` | Patient-triggered weekly PDF report generation. Shows checklist of report contents, triggers `POST /api/v1/reports/weekly`, shows PDF download link on success. | internal state; calls `api.generateReport()` |
+The component inventory lives in `File_Structure.md` (frontend tree) and the design system in
+`frontend/DESIGN.md`. Key points:
 
-### Dietitian Components
-
-| Component | Purpose | Key Props/State |
-|---|---|---|
-| `CaseloadTable.tsx` | All assigned patients, sorted by risk | RTDB subscription on `/dashboard/{did}/live` |
-| `PatientDrilldown.tsx` | Full patient view | Combines meals + alerts + misinfo |
-| `MisinfoLog.tsx` | List of patient queries | "Mark as discussed" button |
-| `WeeklyPdfCard.tsx` | Download button | Calls `/api/v1/report/weekly/{pid}` |
-| `AlertHistoryTable.tsx` | All breaches, filterable | Firestore listener |
-
-### Realtime Sync Hook
-
-```typescript
-// src/hooks/useRealtimeDashboard.ts
-export function useRealtimeDashboard(uid: string) {
-  const [payload, setPayload] = useState<DashboardPayload | null>(null);
-  useEffect(() => {
-    const ref = rtdb.ref(`/dashboard/${uid}/live`);
-    const unsub = ref.on("value", snap => setPayload(snap.val()));
-    return () => ref.off("value", unsub);
-  }, [uid]);
-  return payload;
-}
-```
+- **All data goes through the backend API** (`lib/api.ts`). The browser uses Firebase only for sign-in;
+  Firestore/RTDB client rules deny reads, and the backend enforces patient/dietitian access.
+- **Hooks own data loading** (`hooks/usePatientOverview`, `usePatientRecords`, `useCaseload`,
+  `useDietitianDashboard`, …) on top of `useApiQuery`; components stay presentational.
+- **Fresh alerts without listeners.** `usePatientAlerts` runs a cheap background check every 60 s while the
+  tab is visible (newest 5 alerts + unseen count) and reloads the list only when something changed.
+- **Agent pipeline UI.** Pipeline calls show the agent crew (`components/brand/AgentAvatar`) with live
+  states from `useAgentPipeline` and the returned `agent_trace`.
 
 ### Styling Conventions
 - Tailwind utility classes only.

@@ -9,7 +9,7 @@ This file gives Claude Code the context it needs to work effectively in this rep
 **GlucoLens** is a clinical nutrition companion for Malaysian Type 2 Diabetes patients. It converts meal photos into clinical data points for both the patient and their dietitian.
 
 - **Build window:** 72 hours
-- **Stack:** FastAPI + LangGraph + OpenAI GPT-4o/4V + Firebase + Tavily + Next.js + Tailwind
+- **Stack:** FastAPI + LangGraph + any OpenAI-compatible LLM (OpenRouter in the demo) + an on-device ONNX food model + Firebase + Tavily + Next.js + Tailwind
 - **Architecture:** 9 LangGraph agents orchestrated by a router, fronted by a FastAPI backend, consumed by a Next.js dual-role frontend.
 - **Demo users:** Two hardcoded accounts (Rahman the patient, Aisyah the dietitian).
 
@@ -26,16 +26,17 @@ For full product detail see `docs/GlucoLens_PRD_v2.md`.
 | `backend/agents/orchestrator.py` | Agent 9 — builds and runs LangGraph subgraphs. |
 | `backend/tools/` | Cross-agent utilities (Firebase, OpenAI, Tavily clients; prompts; lookup data). |
 | `backend/tools/prompts.py` | **All** LLM prompt templates live here as named constants. |
-| `backend/tools/nutrition_db.json` | 30 Malaysian dishes — Agent 2's ground truth. |
+| `backend/tools/nutrition_db.json` | 43 Malaysian dishes with aliases — Agent 2's ground truth. |
+| `backend/tools/food_classifier.py` + `food_model/` | On-device Malaysian-dish classifier (ONNX) used by Vision; see `docs/Food_Model.md`. Training code in `ml/`. |
 | `backend/models/state.py` | `GlucoLensState` TypedDict — the canonical state schema for LangGraph. |
-| `backend/routers/<resource>.py` | FastAPI routers. Each calls `orchestrator.run()`. |
+| `backend/routers/<resource>.py` | FastAPI routers. Pipeline work goes through `orchestrator.run_pipeline()`. |
 | `backend/middleware/auth.py` | Firebase JWT verification. |
 | `frontend/src/pages/` | Next.js Pages Router. `patient/`, `dietitian/`, `index.tsx` (login). |
 | `frontend/src/components/{patient,dietitian,shared}/` | React components, grouped by audience. |
 | `frontend/src/hooks/` | Custom hooks, especially Firebase RTDB subscriptions. |
 | `frontend/src/lib/firebase.ts` | Firebase JS SDK initialization. |
 | `frontend/src/lib/api.ts` | Backend API client (auto-attaches JWT). |
-| `scripts/` | Seeding, warmup, demo reset, backup PDF generation. |
+| `scripts/` | `seed_demo.py` (recent demo history), `smoke_test.py` (live API check), older seed/reset/warmup scripts. |
 | `docs/` | This file, the PRD, the file-structure spec, the checklist. |
 
 The full canonical tree is in `docs/File_Structure.md` — **deviating from it requires updating that file**.
@@ -52,20 +53,24 @@ cd backend && pip install -r requirements.txt
 # Run dev server (auto-reload)
 uvicorn backend.main:app --reload --port 8000
 
-# Run tests
-pytest backend/tests/
+# Run tests (offline: in-memory Firestore/RTDB fakes, no API keys used; config in pytest.ini)
+.venv/Scripts/python -m pytest backend/tests -q
 
 # Single test
-pytest backend/tests/unit/test_clinical_agent.py -v
+.venv/Scripts/python -m pytest backend/tests/unit/test_clinical_agent.py -v
 
-# Seed Firestore
-python scripts/seed_firestore.py
+# Demo data: 14 days of recent, seed-tagged history for Rahman + Mei Ling (non-destructive;
+# re-running replaces only previous seed docs). --dry-run prints the plan, --clean-seed removes seed docs.
+.venv/Scripts/python scripts/seed_demo.py
 
-# Reset demo data (keep profile, clear meals/alerts/misinfo)
-python scripts/reset_demo.py
+# Live end-to-end check of every endpoint for both roles (backend running on :8011; calls OpenAI/Tavily)
+.venv/Scripts/python -m uvicorn backend.main:app --port 8011
+.venv/Scripts/python scripts/smoke_test.py --base-url http://127.0.0.1:8011
 
-# Warm up (ping OpenAI, Tavily, Firebase)
-python scripts/warmup.py
+# Older one-off scripts
+python scripts/seed_firestore.py     # first-time setup: creates the Auth users + legacy-shape profile data
+python scripts/reset_demo.py         # DESTRUCTIVE: deletes ALL meals/glucose/alerts/misinfo (seeded or not)
+python scripts/warmup.py             # ping OpenAI, Tavily, Firebase
 ```
 
 ### Frontend
@@ -98,7 +103,11 @@ cd frontend && npm run dev
 | `glucose_entry` | Glucose (4) → Alert (5) → Dashboard (7) |
 | `misinformation_query` | Misinfo (8) → Dashboard (7) |
 | `weekly_report` | Report (6) → Dashboard (7) |
-| `dashboard_load` | Dashboard (7) only |
+| `meal_confirm` | Alert (5) → Dashboard (7) (after `/meals/confirm` saves the meal) |
+| `dashboard_load` | Glucose (4) → Dashboard (7) (cached per viewer+patient, invalidated on writes) |
+
+`meal_upload` with `dry_run=true` (the default) skips the Alert agent: analysis only, nothing saved.
+Every response carries `agent_trace` (per-agent status + duration) and sanitized `errors`.
 
 ### How an agent is structured
 
@@ -190,7 +199,11 @@ routers/  →  agents/  →  tools/  →  models/
 
 - `tools/` may import from `models/` and `utils/` only.
 - `agents/` may import from `tools/`, `models/`, `utils/`.
-- `routers/` may import from `agents/`, `models/`, `middleware/`, `utils/`.
+- `routers/` may import from `agents/`, `models/`, `middleware/`, `utils/` — plus the read-only helpers in
+  `tools/patient_data.py` / `tools/profile_tools.py` and `tools/firebase_tools.py` for plain CRUD endpoints
+  (meal get/delete, alerts, patient history). Anything that runs agents goes through the orchestrator.
+- **All Firestore reads are normalized** through `tools/profile_tools.py` (legacy and current doc shapes
+  differ); list reads go through `tools/patient_data.py`. Don't read raw docs in new code.
 - **No reverse imports.**
 - **No cross-agent imports.** Agents talk via state. If you find yourself wanting to import `clinical_agent` from inside `alert_agent`, stop — refactor the shared logic into `tools/`.
 
@@ -225,8 +238,10 @@ routers/  →  agents/  →  tools/  →  models/
 
 1. Add the route in the appropriate router file under `backend/routers/`.
 2. Add Pydantic request/response models in `backend/models/requests.py` and `models/responses.py`.
-3. The route body should be thin — usually just `await orchestrator.run(event_type, payload)`.
-4. Add the JWT auth dependency: `user = Depends(verify_firebase_jwt)`.
+3. The route body should be thin — usually just `await orchestrator.run_pipeline(event_type, fields)`.
+   Plain-`def` handlers for Firestore-only routes (FastAPI runs them in a threadpool); never block an `async def`.
+4. Add the auth dependency from `backend/middleware/auth.py`: `require_user`, `require_patient`, `require_dietitian`,
+   or `require_patient_access` for routes with a `{patient_id}` path param (patient self or assigned dietitian).
 5. **Override any client-supplied `patient_id` or `user_id` with the decoded UID** to prevent unauthorized cross-user access.
 6. Add the endpoint to the API table in `docs/GlucoLens_PRD_v2.md` Section 8.
 
@@ -266,7 +281,11 @@ routers/  →  agents/  →  tools/  →  models/
 | Patient | `rahman@demo.com` | `demo123` | `uid_rahman` |
 | Dietitian | `aisyah@demo.com` | `demo123` | `uid_aisyah` |
 
-Rahman's profile, 7 days of meals, and 14 days of glucose readings are seeded by `scripts/seed_firestore.py`.
+Mei Ling Tan (`uid_meiling`) is a second patient assigned to Aisyah. Recent meals, glucose, alerts and misinfo
+history for both patients come from `scripts/seed_demo.py` (all tagged `seed: true`).
+
+Firebase client rules (`firestore.rules`, `database.rules.json`) are read-only least privilege; the frontend
+loads all data through the backend API.
 
 ---
 
@@ -289,7 +308,8 @@ These exist as **interfaces** so production can swap in real implementations wit
 
 2. **Inline prompts in agent code.** All prompts must live in `backend/tools/prompts.py`. If you write a new LLM call, write the prompt there first.
 
-3. **Bypassing the orchestrator.** Routers call `orchestrator.run()`, never an agent directly. If you find yourself importing an agent in a router, you're doing it wrong.
+3. **Bypassing the orchestrator.** Routers call `orchestrator.run_pipeline()` (or its `generate_meeting_plan` /
+   `render_report_pdf` wrappers), never an agent directly. If you find yourself importing an agent in a router, you're doing it wrong.
 
 4. **JSON parse failures from GPT-4V.** The vision agent already retries once with a stricter prompt; if you write a new LLM call expecting JSON, do the same.
 
@@ -306,6 +326,10 @@ These exist as **interfaces** so production can swap in real implementations wit
 ## Environment Variables
 
 See `docs/GlucoLens_PRD_v2.md` Section 11 for the full list. The `.env.example` files in `backend/` and `frontend/` are the source of truth — copy and fill in.
+
+LLM provider: `OPENAI_BASE_URL` (empty = OpenAI; the demo uses OpenRouter), `OPENAI_MODEL`, `OPENAI_VISION_MODEL` and, on
+OpenRouter, `OPENAI_MODEL_FALLBACKS` / `OPENAI_VISION_MODEL_FALLBACKS`. Node timeouts: 20 s default, Vision 40 s, Misinfo 45 s;
+LLM calls respect a per-node deadline (`backend/utils/deadline.py`) so agents fall back instead of timing out.
 
 **Never commit `.env` files.** Both are gitignored.
 
