@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 
 from backend.agents import orchestrator
 from backend.middleware.auth import require_patient
+from backend.middleware.rate_limit import rate_limit
 from backend.models.requests import MealConfirmRequest, MealUploadRequest
 from backend.models.responses import MealConfirmResponse, MealUploadResponse
 from backend.routers.common import envelope, session_id_for
@@ -55,7 +56,7 @@ def build_meal_doc(uid: str, meal_id: str, *, name: str, meal_type: str, totals:
     }
 
 
-@router.post("/upload", response_model=MealUploadResponse)
+@router.post("/upload", response_model=MealUploadResponse, dependencies=[Depends(rate_limit("meal_scan"))])
 async def upload_meal(body: MealUploadRequest, request: Request,
                       user: dict = Depends(require_patient)) -> MealUploadResponse:
     uid = user["uid"]
@@ -107,7 +108,7 @@ async def upload_meal(body: MealUploadRequest, request: Request,
     )
 
 
-@router.post("/confirm", response_model=MealConfirmResponse)
+@router.post("/confirm", response_model=MealConfirmResponse, dependencies=[Depends(rate_limit("write"))])
 async def confirm_meal(body: MealConfirmRequest, request: Request,
                        user: dict = Depends(require_patient)) -> MealConfirmResponse:
     """Save a previously analysed (dry-run) meal, then run alert → dashboard for it."""

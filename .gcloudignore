@@ -1,0 +1,14 @@
+# Upload only what the backend image needs to Cloud Build (`gcloud run deploy --source .`).
+.git/
+.gitignore
+.venv/
+frontend/
+ml/
+docs/
+scripts/
+GlucoLens\ Agent/
+backend/.env
+backend/.env.*
+backend/tests/
+**/__pycache__/
+*.pdf

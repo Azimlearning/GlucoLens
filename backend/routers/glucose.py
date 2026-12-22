@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 
 from backend.agents import orchestrator
 from backend.middleware.auth import require_patient
+from backend.middleware.rate_limit import rate_limit
 from backend.models.requests import GlucoseEntryRequest
 from backend.models.responses import GlucoseEntryResponse
 from backend.routers.common import envelope, session_id_for
@@ -39,7 +40,7 @@ def _reading_timestamp(raw: str | None) -> str:
     return to_iso(parsed)
 
 
-@router.post("/entry", response_model=GlucoseEntryResponse)
+@router.post("/entry", response_model=GlucoseEntryResponse, dependencies=[Depends(rate_limit("write"))])
 async def log_glucose(body: GlucoseEntryRequest, request: Request,
                       user: dict = Depends(require_patient)) -> GlucoseEntryResponse:
     uid = user["uid"]

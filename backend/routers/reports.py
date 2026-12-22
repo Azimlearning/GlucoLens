@@ -13,6 +13,7 @@ from fastapi.responses import Response
 
 from backend.agents import orchestrator
 from backend.middleware.auth import require_patient, require_patient_access
+from backend.middleware.rate_limit import rate_limit
 from backend.models.responses import WeeklyReportResponse
 from backend.routers.common import envelope, session_id_for
 
@@ -38,7 +39,7 @@ async def _pdf_response(patient_id: str) -> Response:
     )
 
 
-@router.post("/weekly", response_model=WeeklyReportResponse)
+@router.post("/weekly", response_model=WeeklyReportResponse, dependencies=[Depends(rate_limit("report"))])
 async def generate_weekly_report(request: Request,
                                  user: dict = Depends(require_patient)) -> WeeklyReportResponse:
     return await _run_report(user["uid"], user["uid"], session_id_for(request))
@@ -49,7 +50,8 @@ async def download_weekly_report(user: dict = Depends(require_patient)) -> Respo
     return await _pdf_response(user["uid"])
 
 
-@router.post("/weekly/{patient_id}", response_model=WeeklyReportResponse)
+@router.post("/weekly/{patient_id}", response_model=WeeklyReportResponse,
+             dependencies=[Depends(rate_limit("report"))])
 async def generate_weekly_report_for_patient(
     patient_id: str, request: Request, access: dict = Depends(require_patient_access),
 ) -> WeeklyReportResponse:

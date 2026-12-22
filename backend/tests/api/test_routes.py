@@ -357,3 +357,20 @@ def test_firestore_quota_exhaustion_is_503_with_retry_after(client, monkeypatch)
     assert r.headers.get("Retry-After") == "300"
     body = r.json()
     assert body["success"] is False and "usage limit" in body["detail"]
+
+
+def test_rate_limited_route_returns_429_when_enabled(client, monkeypatch):
+    from backend.middleware import rate_limit as rl
+    monkeypatch.setattr(rl.settings, "RATE_LIMITS_ENABLED", True)
+    monkeypatch.setitem(rl.LIMITS, "misinfo", rl.Limit("health-claim checks", per_visitor=1, window_s=600, per_day=50))
+    rl.reset()
+    try:
+        body = {"raw_query": "Bitter gourd cures diabetes"}
+        first = client.post(f"{API}/misinfo/check", json=body, headers=bearer("uid_rahman"))
+        assert first.status_code == 200
+        second = client.post(f"{API}/misinfo/check", json=body, headers=bearer("uid_rahman"))
+        assert second.status_code == 429
+        assert "health-claim checks" in second.json()["detail"]
+        assert int(second.headers["Retry-After"]) > 0
+    finally:
+        rl.reset()

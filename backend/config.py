@@ -53,6 +53,7 @@ class Settings(BaseSettings):
     BACKEND_URL: str = "http://localhost:8000"
     FRONTEND_URL: str = "http://localhost:3000"
     CORS_EXTRA_ORIGINS: str = ""      # comma-separated, e.g. a deployed frontend URL
+    RATE_LIMITS_ENABLED: bool = False  # true on the hosted app (see middleware/rate_limit.py)
 
     # === Pipeline ===
     AGENT_NODE_TIMEOUT_S: int = 20

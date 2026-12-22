@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, Request
 
 from backend.agents import orchestrator
 from backend.middleware.auth import require_patient
+from backend.middleware.rate_limit import rate_limit
 from backend.models.requests import MisinfoRequest
 from backend.models.responses import MisinfoResponse
 from backend.routers.common import envelope, session_id_for
@@ -15,7 +16,7 @@ from backend.routers.common import envelope, session_id_for
 router = APIRouter(prefix="/misinfo", tags=["misinfo"])
 
 
-@router.post("/check", response_model=MisinfoResponse)
+@router.post("/check", response_model=MisinfoResponse, dependencies=[Depends(rate_limit("misinfo"))])
 async def check_misinfo(body: MisinfoRequest, request: Request,
                         user: dict = Depends(require_patient)) -> MisinfoResponse:
     uid = user["uid"]

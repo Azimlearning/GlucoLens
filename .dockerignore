@@ -1,0 +1,9 @@
+# Only the backend goes into the API image.
+*
+!backend/
+backend/.env
+backend/.env.*
+!backend/.env.example
+backend/tests/
+**/__pycache__/
+**/*.pyc
