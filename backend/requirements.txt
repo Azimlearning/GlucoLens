@@ -25,6 +25,10 @@ beautifulsoup4
 reportlab
 matplotlib
 
+# Local Malaysian-dish classifier (CPU inference of tools/food_model/*.onnx; Pillow comes with matplotlib)
+onnxruntime
+numpy
+
 # Logging
 structlog
 

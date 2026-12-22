@@ -1,29 +1,41 @@
-import uuid
-from fastapi import APIRouter, Depends, Query
-from backend.middleware.auth import verify_firebase_jwt
+"""
+Dashboard endpoint.
+
+GET /dashboard/?patient_id= — the caller's own dashboard, or (assigned dietitian only)
+a patient's. Cached for a few minutes by the orchestrator; invalidated on writes.
+"""
+import asyncio
+
+from fastapi import APIRouter, Depends, Query, Request
+
+from backend.agents import orchestrator
+from backend.middleware.auth import assert_can_access_patient, require_user
 from backend.models.responses import DashboardResponse
-from backend.agents.orchestrator import run_pipeline
+from backend.routers.common import envelope, session_id_for
 
 router = APIRouter(prefix="/dashboard", tags=["dashboard"])
 
 
+@router.get("", response_model=DashboardResponse, include_in_schema=False)
 @router.get("/", response_model=DashboardResponse)
 async def get_dashboard(
-    patient_id: str | None = Query(None),
-    user: dict = Depends(verify_firebase_jwt),
-):
+    request: Request,
+    patient_id: str | None = Query(None, description="Defaults to the caller."),
+    user: dict = Depends(require_user),
+) -> DashboardResponse:
     uid = user["uid"]
-    session_id = str(uuid.uuid4())
-    result = await run_pipeline("dashboard_load", {
+    target = patient_id or uid
+    if target != uid:
+        await asyncio.to_thread(assert_can_access_patient, user, target)
+    session_id = session_id_for(request)
+    result = await orchestrator.run_pipeline("dashboard_load", {
         "session_id": session_id,
         "user_id": uid,
-        "patient_id": patient_id or uid,
+        "patient_id": target,
     })
-    errors = result.get("errors") or []
     return DashboardResponse(
-        success=len(errors) == 0,
-        session_id=result.get("session_id") or session_id,
+        **envelope(result, session_id),
         dashboard_payload=result.get("dashboard_payload") or {},
-        view_role=result.get("view_role") or "patient",
-        errors=errors,
+        view_role=result.get("view_role") or user.get("role") or "patient",
+        cached=bool(result.get("cached")),
     )

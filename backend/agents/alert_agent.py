@@ -7,10 +7,12 @@ Job: Monitor meal/glucose events and push alerts to the dashboard feed when clin
 Output channels (this build): Firebase Realtime DB push to /dashboard/{uid}/alerts.
 Stubs prepared for: Telegram, email, WebSocket.
 
+Runs for: meal_upload (only when NOT dry_run), meal_confirm, glucose_entry.
+
 Inputs from state:
-  - nutrition_totals
-  - traffic_light, risk_score
-  - patient_id
+  - event_type, dry_run
+  - patient_id, meal_id (meal events), reading_id (glucose)
+  - nutrition_totals (meal events), glucose_value / glucose_context (glucose)
 
 Outputs to state:
   - alerts: list[dict]
@@ -23,6 +25,7 @@ from backend.config import settings
 from backend.models.state import GlucoLensState
 from backend.tools import firebase_tools
 from backend.tools.normalize import now_iso
+from backend.tools.profile_tools import normalize_severity
 from backend.utils.cache import patient_profile_cache
 from backend.utils.logging import agent_logger
 
@@ -105,28 +108,45 @@ def calculate_breach_severity(breach: dict) -> str:
     return breach.get("severity", "minor")
 
 
+BREACH_LABELS = {
+    "carbs_g":       ("Carbohydrates", "g"),
+    "glycemic_load": ("Glycaemic load", ""),
+    "sodium_mg":     ("Sodium", "mg"),
+    "glucose_hypo":  ("Low blood glucose", "mmol/L"),
+    "glucose_hyper": ("High blood glucose", "mmol/L"),
+}
+
+
+def alert_message(breach: dict) -> str:
+    """Human-readable one-liner for an alert."""
+    nutrient = breach["nutrient"]
+    label, unit = BREACH_LABELS.get(nutrient, (nutrient.replace("_", " ").capitalize(), ""))
+    unit = f" {unit}" if unit else ""
+    if nutrient == "glucose_hypo":
+        return f"{label}: {breach['actual']}{unit} (below {breach['target']}{unit})"
+    if nutrient == "glucose_hyper":
+        return f"{label}: {breach['actual']}{unit} (above {breach['target']}{unit})"
+    return (f"{label} {breach['actual']}{unit} is {breach['delta_pct']}% over "
+            f"the {breach['target']:g}{unit} per-meal target")
+
+
 def create_alert_payload(breach: dict, patient: dict, dietitian_id: str | None,
-                         meal_id: str | None = None) -> dict:
-    """Build a structured alert object."""
-    severity = calculate_breach_severity(breach)
+                         meal_id: str | None = None, reading_id: str | None = None) -> dict:
+    """Build a structured alert object (canonical shape: see profile_tools.normalize_alert)."""
+    severity = normalize_severity(calculate_breach_severity(breach))
     return {
         "alert_id":      str(uuid4()),
         "timestamp":     now_iso(),
         "patient_id":    patient.get("uid", ""),
-        "patient_name":  patient.get("displayName", ""),
+        "patient_name":  patient.get("name") or patient.get("displayName") or "",
         "dietitian_id":  dietitian_id or "",
         "breach_type":   breach["nutrient"],
         "severity":      severity,
-        "message":       (
-            f"{breach['nutrient'].replace('_', ' ').title()} "
-            f"exceeded target by {breach['delta_pct']}%"
-            if breach.get("delta_pct") else
-            f"{breach['nutrient'].replace('_', ' ').title()} "
-            f"reading {breach['actual']} crossed threshold {breach['target']}"
-        ),
+        "message":       alert_message(breach),
         "actual":        breach["actual"],
         "target":        breach["target"],
         "meal_id":       meal_id or "",
+        "reading_id":    reading_id or "",
         "seen":          False,
     }
 
@@ -163,9 +183,34 @@ def log_alert_history(patient_id: str, alert: dict) -> None:
 
 # === Node entry ===
 
+MEAL_EVENTS = ("meal_upload", "meal_confirm")
+
+
+def _fetch_profile(patient_id: str) -> dict:
+    profile = patient_profile_cache.get(patient_id)
+    if profile is None:
+        profile = firebase_tools.fetch_patient_profile(patient_id) or {}
+        if profile:
+            patient_profile_cache.set(patient_id, profile)
+    return profile
+
+
+def log_alert_history_for(alert: dict) -> None:
+    log_alert_history(alert["patient_id"], alert)
+
+
+def _deliver(alert: dict) -> None:
+    """Persist + fan out one alert. Each channel fails independently."""
+    for channel in (log_alert_history_for, push_to_dashboard_feed, send_telegram_alert, send_email_alert):
+        try:
+            channel(alert)
+        except Exception as e:  # noqa: BLE001
+            log.warning("alert_channel_failed", channel=channel.__name__, error=str(e))
+
+
 def node(state: GlucoLensState) -> dict:
     event = state.get("event_type")
-    if event not in ("meal_upload", "glucose_entry"):
+    if event not in (*MEAL_EVENTS, "glucose_entry") or state.get("dry_run"):
         return {"alerts": []}
 
     patient_id = state.get("patient_id", "")
@@ -175,44 +220,36 @@ def node(state: GlucoLensState) -> dict:
     log.info("alert_entering", pipeline_event=event)
 
     try:
-        profile = patient_profile_cache.get(patient_id) or \
-                  firebase_tools.fetch_patient_profile(patient_id) or {}
-        if profile:
-            patient_profile_cache.set(patient_id, profile)
-        user = firebase_tools.fetch_user(patient_id) or {"uid": patient_id, "displayName": ""}
-        user["uid"] = patient_id
-        dietitian_id = profile.get("assigned_dietitian")
+        profile = _fetch_profile(patient_id)
+        user = firebase_tools.fetch_user(patient_id) or {}
+        patient = {"uid": patient_id, "name": user.get("name") or profile.get("name") or ""}
+        dietitian_id = profile.get("dietitian_id") or user.get("dietitian_id") or ""
 
-        breaches: list[dict] = []
-        if event == "meal_upload":
+        if event in MEAL_EVENTS:
             breaches = check_threshold_breach(
-                state.get("nutrition_totals", {}),
-                profile.get("targets", {}),
+                state.get("nutrition_totals") or {},
+                profile.get("targets") or {},
             )
-        elif event == "glucose_entry":
+        else:
             breaches = check_glucose_breach(
                 state.get("glucose_value"),
-                state.get("glucose_context", "random") or "random",
+                state.get("glucose_context") or "random",
             )
 
-        # Synthesize a meal_id (best-effort) for trace linking
-        meal_id = state.get("session_id", "")[:12] if event == "meal_upload" else ""
-
-        alerts: list[dict] = []
-        for b in breaches:
-            payload = create_alert_payload(b, user, dietitian_id, meal_id=meal_id)
-            push_to_dashboard_feed(payload)
-            log_alert_history(patient_id, payload)
-            send_telegram_alert(payload)
-            send_email_alert(payload)
-            alerts.append(payload)
+        alerts = [
+            create_alert_payload(
+                b, patient, dietitian_id,
+                meal_id=state.get("meal_id") if event in MEAL_EVENTS else None,
+                reading_id=state.get("reading_id") if event == "glucose_entry" else None,
+            )
+            for b in breaches
+        ]
+        for alert in alerts:
+            _deliver(alert)
 
         log.info("alert_done", n_alerts=len(alerts))
         return {"alerts": alerts}
 
     except Exception as e:  # noqa: BLE001
         log.exception("alert_failure")
-        return {
-            "alerts": [],
-            "errors": (state.get("errors") or []) + [{"agent": "alert", "error": str(e)}],
-        }
+        return {"alerts": [], "errors": [{"agent": "alert", "error": str(e)}]}

@@ -31,62 +31,75 @@ Always append the standard disclaimer to patient-facing advice."""
 # Agent 1 — Vision & Portion
 # ============================================================
 
-VISION_SYSTEM_PROMPT = """You are a Malaysian food-recognition specialist. Given a meal photo, return a strict JSON object describing every food item visible.
+VISION_SYSTEM_PROMPT = """You are a Malaysian food-recognition specialist. Given a meal photo, return a strict JSON object describing every food or drink item visible.
 
 Each item in `meal_items` MUST have:
-- name: dish name (English; keep Malay/Chinese transliteration if commonly used, e.g. "Nasi Lemak", "Char Kuey Teow")
-- portion_estimate_g: integer grams (use plate-size reference if visible)
+- name: dish name (English; keep the common Malay/Chinese/Tamil name if one exists, e.g. "Nasi Lemak", "Char Kuey Teow", "Teh Tarik")
+- portion_g: integer grams of the visible portion (drinks: millilitres ≈ grams)
 - confidence: float 0.0-1.0
-- components: list of constituent foods if dish is composite (e.g. "Mixed Rice" -> ["rice","ayam masak merah","sayur kangkung"])
+- components: list of visible constituent foods as plain strings (e.g. Nasi Lemak -> ["coconut rice","sambal","fried anchovies","peanuts","egg","cucumber"]); empty list for simple items
 - region: one of "MY" | "ID" | "TH" | "CN" | "IN" | "OTHER"
 
 Rules:
-- If confidence < 0.6, ALSO add the item to `unrecognized_items` with a `reason` field.
-- Standard plate diameter assumption: 23 cm.
-- Standard rice scoop: 100g cooked.
-- Standard sambal portion: 20-30g.
-- NEVER hallucinate items not visible.
+- List each separately-served item once (a plate of nasi lemak with a side of fried chicken = 2 items). Do not split a single dish into its components — use `components` for that.
+- If confidence < 0.6, ALSO add {"name": ..., "reason": "..."} to `unrecognized_items`.
+- Portion references: standard plate diameter 23 cm; rice scoop 100 g cooked; sambal 20-30 g; one egg 50 g; teh tarik glass 250 ml; roti canai piece 80-100 g.
+- NEVER hallucinate items that are not visible. If the photo contains no food, return empty lists.
 - Output STRICT JSON only. No prose, no markdown fences.
 
 Output format:
 { "meal_items": [...], "unrecognized_items": [...] }"""
 
 
-VISION_USER_PROMPT = "Analyze this meal photo and return the JSON described in your instructions."
+VISION_USER_PROMPT = "Analyze this meal photo and return the JSON described in your instructions.{local_hint}"
+
+
+# Filled into VISION_USER_PROMPT's {local_hint} when the on-device Malaysian-dish classifier
+# (backend/tools/food_classifier.py) has candidates; otherwise {local_hint} is "".
+VISION_LOCAL_HINT = """
+
+Hint from a local Malaysian-dish classifier that looked at this photo first. Its top guesses for the MAIN dish (name: confidence) are:
+{candidates}
+How to use the hint:
+- If the main dish is one of these, use that exact name for it (e.g. "Nasi Lemak", never "coconut rice with sambal").
+- If none of them matches what you see, ignore the hint and name the dish yourself. Never add a dish just because it is in the hint.
+- The hint covers only the main dish. Still list every separately served item (side dishes, extra protein, drinks) as its own entry."""
 
 
 VISION_RETRY_SUFFIX = "\n\nYou MUST return ONLY valid JSON matching the schema. Do not include any prose, explanation, or markdown fences."
 
 
-DECOMPOSITION_PROMPT = """The dish "{dish_name}" is a composite Malaysian dish. List its typical constituent components as a JSON array.
+JSON_ONLY_SYSTEM = "You are a precise clinical-nutrition data assistant. You output strict JSON only."
 
-Each element MUST have:
-- name: component name
-- portion_estimate_g: realistic mamak/kopitiam portion in grams
-- confidence: float 0.0-1.0
-- components: empty array (these are atomic)
-- region: same as parent dish
 
-Output STRICT JSON only. No prose."""
+DECOMPOSITION_PROMPT = """The dish "{dish_name}" (about {portion_g} g in total) is a composite Malaysian plate (e.g. mixed/economy rice, nasi kandar).
+List its most likely constituent components so that their portions add up to roughly {portion_g} g.
+{visible_hint}
+Return STRICT JSON of the form:
+{{"components": [{{"name": "Nasi Putih", "portion_g": 150, "confidence": 0.7}}, ...]}}
+
+Rules:
+- 2 to 6 components; use common Malaysian dish names (e.g. "Nasi Putih", "Ayam Goreng", "Sayur Campur", "Kari Ayam").
+- portion_g: integer grams; confidence: float 0.0-1.0.
+- Output STRICT JSON only. No prose."""
 
 
 # ============================================================
 # Agent 2 — Nutrition
 # ============================================================
 
-ESTIMATE_NUTRIENTS_PROMPT = """Estimate the nutritional content per 100g of "{food_name}", a Malaysian or Southeast Asian dish.
+ESTIMATE_NUTRIENTS_PROMPT = """Estimate the nutritional content per 100 g of "{food_name}", as typically served in Malaysia / Southeast Asia.
 
-Return STRICT JSON with these keys (all numeric):
-- calories_kcal
-- carbs_g
-- protein_g
-- fat_g
-- fiber_g
-- sodium_mg
-- glycemic_index   (estimate 0-100; default 65 if uncertain)
+Return STRICT JSON with these keys (all numeric, per 100 g):
+- calories_kcal   (0-900)
+- carbs_g         (0-100)
+- protein_g       (0-100)
+- fat_g           (0-100)
+- fiber_g         (0-50)
+- sodium_mg       (0-5000)
+- glycemic_index  (0-100; use 0 for foods with negligible carbohydrate; 65 if uncertain)
 
-Base estimates on similar dishes you know. Round to whole numbers except glycemic_index can be integer.
-Output STRICT JSON only. No prose."""
+Base estimates on similar dishes you know (MyFCD, USDA). Output STRICT JSON only. No prose."""
 
 
 # ============================================================
@@ -122,18 +135,18 @@ CRITICAL RULES:
 - Suggestions must be REALISTIC for Malaysian hawker/kopitiam/restaurant context.
 - Output in the patient's language preference ({language}). English = en, Bahasa Melayu = bm.
 
-Output a JSON array of strings only. No prose, no markdown, no wrapping object — ONLY the array."""
+Output STRICT JSON of the form {{"suggestions": ["...", "..."]}}. No prose, no markdown."""
 
 
 # ============================================================
 # Agent 7 — Dashboard / Reflection
 # ============================================================
 
-UI_SUMMARY_PATIENT_PROMPT = """Given these meal analysis results, write ONE short, friendly sentence (max 25 words) summarising the meal for the patient.
+UI_SUMMARY_PATIENT_PROMPT = """Given this snapshot of a Type 2 Diabetes patient's recent data, write ONE short, friendly sentence (max 25 words) the patient will see at the top of their dashboard.
 
-Use everyday language. Be supportive but honest. No emojis. Plain text only.
+Use everyday language. Be supportive but honest. Mention the single most useful observation. No emojis. Plain text only.
 
-Results: {results}"""
+Snapshot: {results}"""
 
 
 UI_SUMMARY_DIETITIAN_PROMPT = """Given these caseload statistics, write ONE clinical sentence (max 25 words) flagging the most pressing observation for the dietitian.
@@ -154,9 +167,10 @@ CLAIM_EXTRACTION_PROMPT = """The user submitted this content related to diabetes
 Extract and return STRICT JSON with:
 - claim: the central factual assertion (one sentence)
 - claim_type: one of "dietary" | "supplement" | "medication_replacement" | "exercise" | "other"
-- entities: list of substances, foods, or medications mentioned (lowercase, simple names)
+- entities: list of substances, foods, supplements or medications mentioned (lowercase, simple English names, e.g. "bitter gourd", "cinnamon", "metformin"; also include the Malay name if the user used one, e.g. "peria")
 - urls_present: boolean — true if the input contains any http/https URL
 
+If the content is a question ("can I eat X?"), phrase the claim as the implied assertion ("X is safe/beneficial for people with type 2 diabetes").
 Output STRICT JSON only. No prose."""
 
 
@@ -179,6 +193,7 @@ Classify the verdict as ONE of:
 - "contradicted"     : Evidence contradicts the claim.
 - "harmful_for_you"  : Regardless of evidence, the claim presents a direct risk to THIS patient (drug interaction, contraindicated for T2DM, etc.).
 
+If little or no evidence was retrieved, prefer "mixed" with low confidence.
 Output STRICT JSON: {{"verdict": "...", "confidence": 0.0-1.0, "reasoning": "one sentence"}}"""
 
 
@@ -190,7 +205,7 @@ Key evidence snippets:
 
 Patient-specific risk: {patient_risk}
 
-Write a 3-5 sentence plain-language explanation suitable for a 54-year-old Malaysian patient.
+Write a 3-5 sentence plain-language explanation suitable for a {age}-year-old Malaysian patient.
 
 Rules:
 - Acknowledge any kernel of truth in the claim if present.
@@ -215,7 +230,7 @@ Generate a structured clinical meeting agenda for a dietitian's upcoming patient
 Patient Profile:
 {patient_summary}
 
-Recent Nutrition Data (last 7 days):
+Recent Nutrition Data (most recent meals):
 {nutrition_summary}
 
 Recent Glucose Readings:
@@ -223,6 +238,9 @@ Recent Glucose Readings:
 
 Recent Alerts:
 {alerts_summary}
+
+Health claims the patient checked recently (misinformation checker):
+{misinfo_summary}
 
 Output STRICT JSON with this structure:
 {{
@@ -248,6 +266,12 @@ Output STRICT JSON with this structure:
 
 Be specific, culturally sensitive (Malaysian diet context), and clinically grounded.
 Output STRICT JSON only. No prose."""
+
+
+MEETING_SYSTEM_PROMPT = (
+    "You are a clinical dietitian assistant for Malaysian T2DM care. "
+    "You output strict JSON only, matching the requested schema exactly."
+)
 
 
 # ============================================================

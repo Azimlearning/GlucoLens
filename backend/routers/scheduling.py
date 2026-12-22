@@ -1,34 +1,20 @@
 """
-Meeting scheduling / clinical agenda endpoints.
+Meeting scheduling / clinical agenda.
+
+POST /scheduling/meeting-plan/{patient_id} — patient self or assigned dietitian.
 """
-from fastapi import APIRouter, Depends, HTTPException, status
-from backend.middleware.auth import require_user
-from backend.tools import firebase_tools
-from backend.agents import scheduling_agent
+from fastapi import APIRouter, Depends
+
+from backend.agents import orchestrator
+from backend.middleware.auth import require_patient_access
+from backend.models.responses import MeetingPlanResponse
 
 router = APIRouter(prefix="/scheduling", tags=["scheduling"])
 
 
-@router.post("/meeting-plan/{patient_id}")
+@router.post("/meeting-plan/{patient_id}", response_model=MeetingPlanResponse)
 async def generate_meeting_plan(
-    patient_id: str,
-    user: dict = Depends(require_user),
-):
-    """Generate a clinical meeting agenda for a patient.
-
-    Accessible by:
-    - The patient themselves (self-view)
-    - Their assigned dietitian
-    """
-    uid = user["uid"]
-    profile = firebase_tools.fetch_patient_profile(patient_id) or {}
-    assigned_dietitian = profile.get("assigned_dietitian")
-
-    if uid != patient_id and uid != assigned_dietitian:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not authorised to generate a meeting plan for this patient.",
-        )
-
-    plan = scheduling_agent.generate_meeting_plan(patient_id)
-    return {"success": True, "meeting_plan": plan}
+    patient_id: str, _access: dict = Depends(require_patient_access),
+) -> MeetingPlanResponse:
+    plan, trace = await orchestrator.generate_meeting_plan(patient_id)
+    return MeetingPlanResponse(success=bool(plan), meeting_plan=plan, agent_trace=trace)

@@ -1,117 +1,63 @@
+"""
+Weekly report endpoints.
+
+POST /reports/weekly                 — patient: run the report pipeline for themself
+GET  /reports/download               — patient: stream their PDF
+POST /reports/weekly/{patient_id}    — patient self or assigned dietitian
+GET  /reports/download/{patient_id}  — patient self or assigned dietitian
+"""
 import asyncio
-import uuid
-from fastapi import APIRouter, Depends, HTTPException, status
+
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import Response
-from backend.middleware.auth import verify_firebase_jwt
-from backend.models.requests import WeeklyReportRequest
+
+from backend.agents import orchestrator
+from backend.middleware.auth import require_patient, require_patient_access
 from backend.models.responses import WeeklyReportResponse
-from backend.agents.orchestrator import run_pipeline
-from backend.agents import report_agent
-from backend.tools import firebase_tools
+from backend.routers.common import envelope, session_id_for
 
 router = APIRouter(prefix="/reports", tags=["reports"])
 
 
-@router.post("/weekly", response_model=WeeklyReportResponse)
-async def generate_weekly_report(_body: WeeklyReportRequest, user: dict = Depends(verify_firebase_jwt)):
-    uid = user["uid"]
-    session_id = str(uuid.uuid4())
-    result = await run_pipeline("weekly_report", {
+async def _run_report(patient_id: str, user_id: str, session_id: str) -> WeeklyReportResponse:
+    result = await orchestrator.run_pipeline("weekly_report", {
         "session_id": session_id,
-        "patient_id": uid,
-        "user_id": uid,
+        "patient_id": patient_id,
+        "user_id": user_id,
     })
-    errors = result.get("errors") or []
-    return WeeklyReportResponse(
-        success=len(errors) == 0,
-        session_id=result.get("session_id") or session_id,
-        pdf_url=result.get("pdf_url") or "",
-        errors=errors,
-    )
+    return WeeklyReportResponse(**envelope(result, session_id), pdf_url=result.get("pdf_url") or "")
 
 
-@router.get("/download")
-async def download_weekly_report(user: dict = Depends(verify_firebase_jwt)):
-    """Generate and stream the PDF directly — no Firebase Storage needed."""
-    uid = user["uid"]
-    pdf_bytes = await asyncio.to_thread(_build_pdf_for_patient, uid)
-    filename = f"glucolens_weekly_{uid[:8]}.pdf"
+async def _pdf_response(patient_id: str) -> Response:
+    pdf_bytes = await asyncio.to_thread(orchestrator.render_report_pdf, patient_id)
+    filename = f"glucolens_weekly_{patient_id.removeprefix('uid_')[:16]}.pdf"
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+@router.post("/weekly", response_model=WeeklyReportResponse)
+async def generate_weekly_report(request: Request,
+                                 user: dict = Depends(require_patient)) -> WeeklyReportResponse:
+    return await _run_report(user["uid"], user["uid"], session_id_for(request))
+
+
+@router.get("/download")
+async def download_weekly_report(user: dict = Depends(require_patient)) -> Response:
+    return await _pdf_response(user["uid"])
 
 
 @router.post("/weekly/{patient_id}", response_model=WeeklyReportResponse)
 async def generate_weekly_report_for_patient(
-    patient_id: str,
-    user: dict = Depends(verify_firebase_jwt),
-):
-    """Dietitian generates a report for a specific patient."""
-    uid = user["uid"]
-    profile = firebase_tools.fetch_patient_profile(patient_id) or {}
-    assigned_dietitian = profile.get("assigned_dietitian")
-    if uid != patient_id and uid != assigned_dietitian:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not authorised to generate a report for this patient.",
-        )
-    session_id = str(uuid.uuid4())
-    result = await run_pipeline("weekly_report", {
-        "session_id": session_id,
-        "patient_id": patient_id,
-        "user_id": uid,
-    })
-    errors = result.get("errors") or []
-    return WeeklyReportResponse(
-        success=len(errors) == 0,
-        session_id=result.get("session_id") or session_id,
-        pdf_url=result.get("pdf_url") or "",
-        errors=errors,
-    )
+    patient_id: str, request: Request, access: dict = Depends(require_patient_access),
+) -> WeeklyReportResponse:
+    return await _run_report(patient_id, access["user"]["uid"], session_id_for(request))
 
 
 @router.get("/download/{patient_id}")
 async def download_weekly_report_for_patient(
-    patient_id: str,
-    user: dict = Depends(verify_firebase_jwt),
-):
-    """Dietitian downloads a patient's PDF directly."""
-    uid = user["uid"]
-    profile = firebase_tools.fetch_patient_profile(patient_id) or {}
-    assigned_dietitian = profile.get("assigned_dietitian")
-    if uid != patient_id and uid != assigned_dietitian:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not authorised to download this patient's report.",
-        )
-    pdf_bytes = await asyncio.to_thread(_build_pdf_for_patient, patient_id)
-    filename = f"glucolens_weekly_{patient_id[:8]}.pdf"
-    return Response(
-        content=pdf_bytes,
-        media_type="application/pdf",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
-    )
-
-
-def _build_pdf_for_patient(patient_id: str) -> bytes:
-    """Synchronous PDF build — runs in a thread via asyncio.to_thread."""
-    profile = firebase_tools.fetch_patient_profile(patient_id) or {}
-    user = firebase_tools.fetch_user(patient_id) or {}
-    meals = report_agent.fetch_week_meals(patient_id)
-    alerts = report_agent.fetch_alert_history(patient_id)
-    misinfo = report_agent.fetch_misinformation_queries(patient_id)
-
-    summary = report_agent.calculate_week_summary(meals, profile.get("targets", {}))
-    chart_png = report_agent.generate_trend_chart(meals, profile.get("targets", {})) if meals else b""
-
-    return report_agent.compile_pdf_report({
-        "patient_name": user.get("displayName", user.get("name", "Patient")),
-        "profile":      profile,
-        "summary":      summary,
-        "chart_png":    chart_png,
-        "alerts":       alerts,
-        "misinfo":      misinfo,
-        "week_range":   report_agent._format_week_range(),
-    })
+    patient_id: str, _access: dict = Depends(require_patient_access),
+) -> Response:
+    return await _pdf_response(patient_id)

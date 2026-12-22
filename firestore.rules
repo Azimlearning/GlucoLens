@@ -1,0 +1,47 @@
+rules_version = '2';
+
+// GlucoLens Firestore rules — least privilege, read-only for clients.
+// All writes go through the FastAPI backend (Admin SDK bypasses these rules).
+// The frontend currently reads everything through the backend; these rules only
+// allow direct reads of a user's own data and, for a dietitian, their assigned patients.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // Assignment lives on the top-level patients/{uid} doc as `dietitian_id`
+    // (legacy docs may use `assigned_dietitian`).
+    function isAssignedDietitian(patientId) {
+      let patient = get(/databases/$(database)/documents/patients/$(patientId)).data;
+      return patient.get('dietitian_id', '') == request.auth.uid
+          || patient.get('assigned_dietitian', '') == request.auth.uid;
+    }
+
+    function canReadPatient(patientId) {
+      return signedIn()
+          && (request.auth.uid == patientId || isAssignedDietitian(patientId));
+    }
+
+    match /users/{uid} {
+      allow read: if canReadPatient(uid);
+      allow write: if false;
+    }
+
+    match /patients/{patientId} {
+      allow read: if canReadPatient(patientId);
+      allow write: if false;
+
+      match /{document=**} {
+        allow read: if canReadPatient(patientId);
+        allow write: if false;
+      }
+    }
+
+    // Everything else (audit_logs, ...) is backend-only.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

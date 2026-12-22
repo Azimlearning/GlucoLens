@@ -5,7 +5,7 @@ For production, swap for Redis. The interface stays the same.
 import time
 from collections import OrderedDict
 from threading import Lock
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 
 class TTLCache:
@@ -39,6 +39,14 @@ class TTLCache:
     def delete(self, key: str) -> None:
         with self._lock:
             self._store.pop(key, None)
+
+    def delete_where(self, predicate: Callable[[str], bool]) -> int:
+        """Delete every key for which `predicate(key)` is true. Returns the count removed."""
+        with self._lock:
+            doomed = [k for k in self._store if predicate(k)]
+            for k in doomed:
+                del self._store[k]
+            return len(doomed)
 
     def clear(self) -> None:
         with self._lock:
