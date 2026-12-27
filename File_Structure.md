@@ -18,6 +18,7 @@ glucolens/
 ├── firebase.json               # Points the Firebase CLI at the two rules files below (not auto-deployed)
 ├── firestore.rules             # Read-only least privilege: owner + assigned dietitian; no client writes
 ├── database.rules.json         # RTDB: /dashboard/$uid readable by $uid; no client writes
+├── Dockerfile                  # Backend image for the alternative Cloud Run host (with .dockerignore, .gcloudignore)
 ├── pytest.ini                  # Backend test config (run from the repo root)
 ├── CLAUDE.md                   # Claude Code project instructions
 ├── File_Structure.md           # THIS FILE
@@ -160,6 +161,7 @@ pytest-asyncio==0.23.6
 
 ```
 frontend/
+├── vercel.json                 # Framework preset for the Vercel project (see docs/Deployment.md)
 ├── package.json
 ├── tsconfig.json
 ├── tailwind.config.js               # Design tokens (see DESIGN.md).
@@ -267,6 +269,9 @@ scripts/
 ├── seed_demo.py                # Recent 14-day seed-tagged history for Rahman + Mei Ling (non-destructive;
 │                               #   --dry-run, --clean-seed). Also merges canonical profile fields + targets.
 ├── smoke_test.py               # Live check of every endpoint for both roles against a running backend.
+├── vercel_api_bundle.py        # Builds the folder deployed as the Vercel project glucolens-api (docs/Deployment.md).
+├── vercel_api_env.py           # Pushes backend/.env to that project (prints names only).
+├── cloudrun_env.py             # Env file for the alternative Cloud Run host (not in use).
 ├── seed_firestore.py           # First-time setup: Auth users + legacy-shape profiles and May 2026 data.
 ├── create_demo_users.py        # Auth users only.
 ├── seed_storage.py             # Uploads sample meal images to Firebase Storage.

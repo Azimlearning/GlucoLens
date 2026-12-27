@@ -1,7 +1,7 @@
 """
 Split backend/.env into Cloud Run settings for the hosted API.
 
-  python scripts/cloudrun_env.py --out <scratch>/cloudrun.env.yaml --frontend-url https://glucolens.vercel.app
+  python scripts/cloudrun_env.py --out <scratch>/cloudrun.env.yaml --frontend-url https://glucolens-phi.vercel.app
 
 Writes the NON-secret settings as a YAML file for `gcloud run deploy --env-vars-file`, with the
 hosted overrides (APP_ENV=production, rate limits on, the frontend URL for CORS). The secrets

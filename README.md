@@ -2,6 +2,8 @@
 
 **Clinical Nutrition Companion for Malaysian T2DM Patients**
 
+**Live app: <https://glucolens-phi.vercel.app>** (pick a demo profile on the sign-in page; demo data only, please do not enter real health information)
+
 GlucoLens is an innovative clinical nutrition companion designed specifically for Malaysian Type 2 Diabetes (T2DM) patients. It revolutionizes dietary management by transforming every meal photo into a structured clinical data point, providing patients with real-time dietary feedback and supplying their assigned dietitian with a weekly clinical brief.
 
 ## Problem Context
@@ -161,6 +163,7 @@ python scripts/smoke_test.py --base-url http://127.0.0.1:8000       # live check
 - `docs/GlucoLens_PRD_v2.md` — Full Product Requirements Document
 - `docs/Agent_Framework.md` — How the agents, pipelines and orchestrator fit together
 - `frontend/DESIGN.md` — Design system and the agent crew
+- `docs/Deployment.md` — How the live app is hosted and redeployed
 - `docs/Polish_Pass_2026-12.md` — What changed in the December 2026 polish pass
 - `docs/File_Structure.md` — Canonical file tree
 - `docs/Checklist.md` — Build checklist

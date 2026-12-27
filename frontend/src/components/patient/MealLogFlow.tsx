@@ -242,7 +242,7 @@ export function MealLogFlow({ onSaved }: MealLogFlowProps) {
   // ── Step 1: pick photo + meal type ───────────────────────────────────────
   if (phase === "pick" || phase === "ready") {
     return (
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start">
         <div className="space-y-3">
           {phase === "ready" && photo ? (
             <Card padding="none" className="overflow-hidden">
@@ -290,7 +290,7 @@ export function MealLogFlow({ onSaved }: MealLogFlowProps) {
   // ── Step 2: analysing ────────────────────────────────────────────────────
   if (phase === "analysing") {
     return (
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start" aria-busy="true">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start" aria-busy="true">
         {photo && (
           <Card padding="none" className="relative overflow-hidden">
             <img src={photo.previewUrl} alt="Your meal photo, being analysed" className="max-h-[24rem] w-full bg-gl-bg-sunk object-contain" />
@@ -313,7 +313,7 @@ export function MealLogFlow({ onSaved }: MealLogFlowProps) {
   if (phase === "failed") {
     return (
       <div className="mx-auto max-w-2xl space-y-4">
-        <div ref={headingRef} tabIndex={-1} className="focus:outline-none">
+        <div ref={headingRef} tabIndex={-1} className="scroll-mt-20 focus:outline-none">
           <Card as="section" className="text-center" role="alert">
             <div aria-hidden="true" className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-gl-amber-soft text-gl-amber-ink">
               <ImageOff className="h-6 w-6" />
@@ -337,7 +337,7 @@ export function MealLogFlow({ onSaved }: MealLogFlowProps) {
   if (phase === "saved" && saved && analysis) {
     return (
       <div className="mx-auto max-w-2xl space-y-4">
-        <div ref={headingRef} tabIndex={-1} className="focus:outline-none">
+        <div ref={headingRef} tabIndex={-1} className="scroll-mt-20 focus:outline-none">
           <Card variant="ink" as="section">
             <div className="relative flex items-start gap-4">
               <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gl-green text-white">
@@ -405,7 +405,7 @@ export function MealLogFlow({ onSaved }: MealLogFlowProps) {
   const saving = phase === "saving"
   return (
     <div className="space-y-5">
-      <div ref={headingRef} tabIndex={-1} className="space-y-5 focus:outline-none">
+      <div ref={headingRef} tabIndex={-1} className="scroll-mt-20 space-y-5 focus:outline-none">
         <DrugInteractionsCard interactions={analysis.drug_interactions ?? []} />
         <MealVerdictHero
           name={mealName(items, kept)}
@@ -418,7 +418,7 @@ export function MealLogFlow({ onSaved }: MealLogFlowProps) {
         />
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-start">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-start">
         <div className="space-y-5">
           <section aria-labelledby="items-title">
             <div className="mb-3 flex items-end justify-between gap-3">
