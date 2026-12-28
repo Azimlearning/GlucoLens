@@ -113,15 +113,6 @@ def test_count_unseen_alerts_handles_current_and_legacy_fields(demo_db):
     assert patient_data.count_unseen_alerts("uid_rahman") == 2
 
 
-def test_count_unseen_alerts_falls_back_when_aggregation_fails(demo_db, monkeypatch):
-    demo_db.fs.put("patients/uid_rahman/alerts/a1", {"seen": False, "timestamp": _iso(NOW)})
-
-    def no_count(_query):
-        raise RuntimeError("aggregation not supported")
-    monkeypatch.setattr(patient_data, "_count", no_count)
-    assert patient_data.count_unseen_alerts("uid_rahman") == 1
-
-
 def test_quota_errors_propagate_instead_of_returning_empty(monkeypatch):
     from google.api_core.exceptions import ResourceExhausted
 

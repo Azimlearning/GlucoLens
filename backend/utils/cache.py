@@ -58,3 +58,4 @@ view_state_cache = TTLCache(max_size=256, default_ttl_s=300)        # Agent 7
 patient_profile_cache = TTLCache(max_size=512, default_ttl_s=600)   # Agents 3, 5, 8
 nutrient_estimate_cache = TTLCache(max_size=1024, default_ttl_s=86400)  # Agent 2
 image_recognition_cache = TTLCache(max_size=128, default_ttl_s=60)  # Agent 1 (cost optimizer)
+firestore_read_cache = TTLCache(max_size=512, default_ttl_s=3600)   # firebase_tools.cached_read

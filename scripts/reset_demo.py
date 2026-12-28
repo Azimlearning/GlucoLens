@@ -5,7 +5,7 @@ import os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from backend.config import settings  # noqa
-from backend.tools.firebase_tools import firestore_client
+from backend.tools.firebase_tools import firestore_client, mark_changed
 
 
 def clear_subcollection(path: str):
@@ -30,4 +30,5 @@ if __name__ == "__main__":
     clear_subcollection("patients/uid_rahman/glucose")
     clear_subcollection("patients/uid_rahman/alerts")
     clear_subcollection("patients/uid_rahman/misinfo_queries")
+    mark_changed("uid_rahman", "meals", "glucose", "alerts", "misinfo_log")
     print("\n✅ Demo reset complete (profile preserved)")

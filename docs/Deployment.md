@@ -14,6 +14,11 @@ health-claim checks, reports, consultation plans and saved entries. A visitor wh
 a "try again in N minutes" message. The counters live in memory, so each running instance counts
 separately: they slow abuse down but do not cap spend. **Give the OpenRouter key a credit limit** (openrouter.ai → Keys).
 
+The free Firebase plan allows **50,000 Firestore reads a day** and resets at midnight Pacific time (3 or 4 pm in
+Malaysia). Past that, sign-in and every page answer "The database is over its usage limit". The API keeps patient data in
+memory until it changes (`firebase_tools.cached_read`), so a repeat visit costs almost no reads. Long test runs against
+the live project can still use the day's allowance.
+
 ## Deploy the backend
 
 From the repo root. The bundle script copies `backend/` without tests or `.env` files and pins the packages.

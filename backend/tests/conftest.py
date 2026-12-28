@@ -232,7 +232,8 @@ def _isolate(monkeypatch):
     """No audit writes, no stale caches, no real token verification."""
     monkeypatch.setattr(orchestrator, "audit_log_async", lambda *_a, **_k: None)
     monkeypatch.setattr(firebase_tools, "verify_id_token", lambda token: {"uid": token})
-    for c in (cache.view_state_cache, cache.patient_profile_cache, auth._role_cache):
+    for c in (cache.view_state_cache, cache.patient_profile_cache, cache.firestore_read_cache,
+              auth._role_cache):
         c.clear()
     yield
 

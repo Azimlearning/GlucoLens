@@ -35,8 +35,6 @@ log = agent_logger("patient_data")
 
 # Upper bound of docs read per subcollection per call (demo-scale; keeps reads bounded).
 MAX_DOCS = 1000
-# Docs read to count unseen alerts when aggregation queries are unavailable.
-UNSEEN_FALLBACK_DOCS = 200
 
 # Time-in-range band for T2DM (international consensus), mmol/L.
 TIR_LOW_MMOL = 3.9
@@ -61,14 +59,20 @@ _ASSIGNMENT_FIELDS = (
 
 def _stream_subcollection(patient_id: str, name: str, normalizer: Normalizer,
                           max_docs: int = MAX_DOCS) -> list[dict]:
-    """Newest-first normalized docs of `patients/{patient_id}/{name}`."""
+    """Newest-first normalized docs of `patients/{patient_id}/{name}` (cached until one is written)."""
+    # Always load the full set: every limit is then served by the same cached read.
+    items = firebase_tools.cached_read(patient_id, name, lambda: _load_subcollection(patient_id, name, normalizer))
+    return items[:max_docs]
+
+
+def _load_subcollection(patient_id: str, name: str, normalizer: Normalizer) -> list[dict]:
     coll = firebase_tools.firestore_client().collection("patients") \
         .document(patient_id).collection(name)
     try:
-        docs = list(coll.order_by("timestamp", direction="DESCENDING").limit(max_docs).stream())
+        docs = list(coll.order_by("timestamp", direction="DESCENDING").limit(MAX_DOCS).stream())
     except Exception as e:  # noqa: BLE001 — e.g. missing index; fall back to an unordered read
         log.warning("ordered_read_failed", collection=name, error=str(e))
-        docs = list(coll.limit(max_docs).stream())
+        docs = list(coll.limit(MAX_DOCS).stream())
     items = [normalizer(d.to_dict() or {}, d.id) for d in docs]
     return _sort_newest_first(items)
 
@@ -142,34 +146,9 @@ def fetch_recent_misinfo(patient_id: str, limit: int = 20) -> list[dict]:
         patient_id, "misinfo_log", normalize_misinfo, max_docs=max(limit, 1)))[:limit]
 
 
-def _count(query) -> int:
-    """Server-side COUNT aggregation (billed ~1 read per 1000 matches, not 1 per doc)."""
-    result = query.count(alias="n").get()
-    return int(result[0][0].value) if result and result[0] else 0
-
-
 def count_unseen_alerts(patient_id: str) -> int:
-    """Unseen alerts, counted with aggregation queries instead of reading every alert doc.
-
-    Current docs carry `seen`; legacy docs carry only `read` (and get `seen: true` once marked).
-    unseen = seen==false  +  read==false  −  (read==false and seen==true).
-    Falls back to reading the newest docs if aggregation is unavailable.
-    """
-    coll = firebase_tools.firestore_client().collection("patients") \
-        .document(patient_id).collection("alerts")
-    try:
-        unseen = _count(coll.where(filter=FieldFilter("seen", "==", False)))
-        legacy = _count(coll.where(filter=FieldFilter("read", "==", False)))
-        if legacy:
-            legacy -= _count(coll.where(filter=FieldFilter("read", "==", False))
-                             .where(filter=FieldFilter("seen", "==", True)))
-        return unseen + max(legacy, 0)
-    except Exception as e:  # noqa: BLE001
-        if is_quota_error(e):
-            raise
-        log.warning("unseen_count_aggregation_failed", error=str(e))
-    alerts = _safe("alerts", lambda: _stream_subcollection(
-        patient_id, "alerts", normalize_alert, max_docs=UNSEEN_FALLBACK_DOCS))
+    """Unseen alerts among the newest MAX_DOCS (the same cached read the alert lists use)."""
+    alerts = _safe("alerts", lambda: _stream_subcollection(patient_id, "alerts", normalize_alert))
     return sum(1 for a in alerts if not a.get("seen"))
 
 
@@ -182,6 +161,11 @@ def assigned_patient_ids(dietitian_id: str) -> list[str]:
     (single-field indexes, no N+1). Only if those find nobody do we fall back to scanning
     `patients/*/profile/main`, for projects where only the profile sub-doc is populated.
     """
+    return firebase_tools.cached_read(dietitian_id, firebase_tools.KIND_ASSIGNED,
+                                      lambda: _load_assigned_patient_ids(dietitian_id))
+
+
+def _load_assigned_patient_ids(dietitian_id: str) -> list[str]:
     db = firebase_tools.firestore_client()
     ids: set[str] = set()
     for collection, field in _ASSIGNMENT_FIELDS:
@@ -189,6 +173,8 @@ def assigned_patient_ids(dietitian_id: str) -> list[str]:
             for doc in db.collection(collection).where(filter=FieldFilter(field, "==", dietitian_id)).stream():
                 ids.add(doc.id)
         except Exception as e:  # noqa: BLE001
+            if is_quota_error(e):
+                raise  # a partial list must not be cached
             log.warning("caseload_query_failed", collection=collection, field=field, error=str(e))
     if ids:
         return sorted(ids)

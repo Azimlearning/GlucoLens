@@ -37,6 +37,8 @@ def _mark_firestore_seen(owner_ids: list[str], alert_ids: list[str]) -> int:
             updated += 1
     if updated:
         batch.commit()
+        for pid in owner_ids:
+            firebase_tools.mark_changed(pid, "alerts")
     return updated
 
 

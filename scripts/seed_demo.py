@@ -48,6 +48,8 @@ from backend.tools.profile_tools import normalize_profile  # noqa: E402
 MYT = timezone(timedelta(hours=8))
 SEED_TAG = {"seed": True}
 SUBCOLLECTIONS = ("meals", "glucose", "alerts", "misinfo_log")
+# Data the API caches per patient (firebase_tools.cached_read); this script writes it directly.
+CACHED_KINDS = SUBCOLLECTIONS + (firebase_tools.KIND_PROFILE, firebase_tools.KIND_USER)
 DISCLAIMER = ("This is my suggestion based on available evidence — please refer to your dietitian "
               "or doctor before changing your diet, supplements, or medications.")
 
@@ -397,6 +399,8 @@ def main() -> int:
     if args.clean_seed:
         removed = clean_seed([p.uid for p in plans], {"uid_aisyah"})
         print("Removed seed-tagged docs:")
+        for plan in plans:
+            firebase_tools.mark_changed(plan.uid, *CACHED_KINDS)
         for k, v in removed.items():
             print(f"  {k}: {v}")
         return 0
@@ -426,6 +430,7 @@ def main() -> int:
                   f"risk={sample.get('risk_score')} tl={sample.get('traffic_light')}")
             continue
         write_history(plan.uid, meals, readings, alerts, misinfo, dietitian_id)
+        firebase_tools.mark_changed(plan.uid, *CACHED_KINDS)
 
     print("Done." if not args.dry_run else "Dry run complete — nothing written.")
     return 0

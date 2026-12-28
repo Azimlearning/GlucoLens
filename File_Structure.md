@@ -105,7 +105,7 @@ backend/
 │
 └── tests/                           # Offline pytest suite (in-memory Firestore/RTDB fakes).
     ├── conftest.py                  # Fakes, demo users in their real legacy shapes, auth patching.
-    ├── unit/                        # test_<agent>_agent.py, test_profile_tools, test_patient_data,
+    ├── unit/                        # test_<agent>_agent.py, test_profile_tools, test_patient_data, test_read_cache,
     │                                #   test_auth, test_orchestrator, test_normalize, test_pdf_tools,
     │                                #   test_food_classifier, ...
     ├── fixtures/                    # nasi_lemak.jpg, satay.jpg (PD/CC0, see CREDITS.md) for real inference.

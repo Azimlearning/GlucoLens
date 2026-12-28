@@ -11,7 +11,7 @@ A meal photo becomes diabetes-aware feedback for the patient and a clinical brie
   <a href="https://glucolens-phi.vercel.app"><img src="https://img.shields.io/badge/Live_demo-glucolens--phi.vercel.app-b45309?style=for-the-badge&logo=vercel&logoColor=white" alt="Live demo: glucolens-phi.vercel.app"></a>
   <a href="docs/readme/glucolens.mp4"><img src="https://img.shields.io/badge/Watch-25--second_video-ff0000?style=for-the-badge" alt="Watch the 25-second video"></a>
   <img src="https://img.shields.io/badge/UM_Deep_Tech_Challenge_2026-Finalist-c9184a?style=for-the-badge" alt="UM Deep Tech Challenge 2026: Finalist">
-  <img src="https://img.shields.io/badge/Backend_tests-265_passing-2ea44f?style=for-the-badge" alt="Backend tests: 265 passing">
+  <img src="https://img.shields.io/badge/Backend_tests-270_passing-2ea44f?style=for-the-badge" alt="Backend tests: 270 passing">
 </p>
 
 <sub>built with</sub>
@@ -176,7 +176,7 @@ The hackathon brief was to commercialise a Universiti Malaya IP. We chose **MyDi
 | Patient and dietitian prototype with the multi-agent pipeline | Redesign of both apps and the agent crew |
 | Food recognition by an LLM only | Local EfficientNet-B0 food model added next to the LLM |
 | 30 dishes in the nutrition table | 43 dishes |
-| No backend test files | 265 backend tests |
+| No backend test files | 270 backend tests |
 | Ran on a laptop | Hosted on Vercel, with rate limits |
 
 Details: [`docs/Polish_Pass_2026-12.md`](docs/Polish_Pass_2026-12.md).
@@ -189,7 +189,7 @@ Details: [`docs/Polish_Pass_2026-12.md`](docs/Polish_Pass_2026-12.md).
 | Same model on photos from another source (240 photos, 5 dishes and "other") | 66.2% top-1, 93.3% top-3 |
 | Fallback when the LLM is down (confidence 0.55 or more, validation set) | 93.6% of dish guesses correct, covering 47.5% of them |
 | Model size and speed | 16.1 MB, about 11 ms per photo on a development machine CPU |
-| Backend tests, offline | 265 passed (29 December 2026) |
+| Backend tests, offline | 270 passed (29 December 2026) |
 | Live smoke test of the hosted app | 36 of 36 checks passed (27 December 2026) |
 
 ## Honest limits

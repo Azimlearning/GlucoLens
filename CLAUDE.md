@@ -204,6 +204,8 @@ routers/  →  agents/  →  tools/  →  models/
   (meal get/delete, alerts, patient history). Anything that runs agents goes through the orchestrator.
 - **All Firestore reads are normalized** through `tools/profile_tools.py` (legacy and current doc shapes
   differ); list reads go through `tools/patient_data.py`. Don't read raw docs in new code.
+- **Firestore reads are cached** (`firebase_tools.cached_read`; the free plan allows 50,000 reads a day). Write patient data
+  through the `firebase_tools` helpers, or call `firebase_tools.mark_changed(uid, kind)` after a direct write.
 - **No reverse imports.**
 - **No cross-agent imports.** Agents talk via state. If you find yourself wanting to import `clinical_agent` from inside `alert_agent`, stop — refactor the shared logic into `tools/`.
 

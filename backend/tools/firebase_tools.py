@@ -13,15 +13,18 @@ Reads of profiles and users are normalized through `profile_tools`; list reads
 
 All agent and router code should go through this module — never instantiate clients directly.
 """
+import copy
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeout
 from datetime import timedelta
-from typing import Any, Optional
+from typing import Any, Callable, Optional, TypeVar
+from uuid import uuid4
 
 import firebase_admin
 from firebase_admin import credentials, firestore, db as rtdb_module, storage, auth
 
 from backend.config import settings
 from backend.tools.profile_tools import normalize_profile, normalize_user
+from backend.utils.cache import firestore_read_cache
 from backend.utils.logging import agent_logger
 
 log = agent_logger("firebase")
@@ -86,6 +89,56 @@ def verify_token(token: str) -> Optional[dict]:
         return None
 
 
+# === Read cache ===
+#
+# Firestore bills per document read and the free plan stops at 50,000 a day, while every page
+# needs a patient's whole recent history. Results are kept in memory and reused until that data
+# changes. Several API instances can run at once, so "has it changed?" is answered by a version
+# stamp in the Realtime Database (not billed per read) that every write replaces.
+# Anything that writes patient data outside the helpers below must call `mark_changed`.
+
+T = TypeVar("T")
+
+# What `cached_read` stores per uid. Subcollections use their own name.
+KIND_USER = "user"
+KIND_PROFILE = "profile"
+KIND_ASSIGNED = "assigned"
+
+_VERSION_POOL = ThreadPoolExecutor(max_workers=16, thread_name_prefix="cache-version")
+
+
+def _version_path(uid: str, kind: str) -> str:
+    return f"/cache_version/{uid}/{kind}"
+
+
+def cached_read(uid: str, kind: str, load: Callable[[], T]) -> T:
+    """`load()`, or its previous result if nothing was written to (uid, kind) since."""
+    key = f"{uid}/{kind}"
+    try:
+        # Read the stamp before the data: a write in between then only causes one extra reload.
+        version = _VERSION_POOL.submit(lambda: rtdb_ref(_version_path(uid, kind)).get()) \
+            .result(timeout=settings.REALTIME_PUSH_WAIT_S)
+    except Exception as e:  # noqa: BLE001 - without a stamp the cache can't be trusted
+        log.warning("cache_version_unavailable", kind=kind, error_type=type(e).__name__)
+        return load()
+    hit = firestore_read_cache.get(key)
+    if hit is not None and hit[0] == version:
+        return copy.deepcopy(hit[1])
+    value = load()
+    firestore_read_cache.set(key, (version, copy.deepcopy(value)))
+    return value
+
+
+def mark_changed(uid: str, *kinds: str) -> None:
+    """Make every API instance reload these kinds of data for `uid`. Call after the write."""
+    for kind in kinds:
+        firestore_read_cache.delete(f"{uid}/{kind}")
+        try:
+            rtdb_ref(_version_path(uid, kind)).set(uuid4().hex)
+        except Exception as e:  # noqa: BLE001 - the write itself succeeded
+            log.warning("cache_version_write_failed", kind=kind, error_type=type(e).__name__)
+
+
 # === High-level helpers used by agents ===
 
 def _patient_ref(patient_id: str):
@@ -94,8 +147,11 @@ def _patient_ref(patient_id: str):
 
 def fetch_user(uid: str) -> Optional[dict]:
     """`users/{uid}` normalized: always has `uid`, `name` (+ `displayName` alias) and `role`."""
-    doc = firestore_client().collection("users").document(uid).get()
-    return normalize_user(doc.to_dict(), uid) if doc.exists else None
+    def load() -> Optional[dict]:
+        doc = firestore_client().collection("users").document(uid).get()
+        return normalize_user(doc.to_dict(), uid) if doc.exists else None
+
+    return cached_read(uid, KIND_USER, load)
 
 
 def fetch_patient_profile_raw(patient_id: str) -> Optional[dict]:
@@ -104,14 +160,17 @@ def fetch_patient_profile_raw(patient_id: str) -> Optional[dict]:
     Both docs exist in the demo project (same legacy shape); either may be missing.
     Returns None when neither exists.
     """
-    ref = _patient_ref(patient_id)
-    top = ref.get()
-    main = ref.collection("profile").document("main").get()
-    if not top.exists and not main.exists:
-        return None
-    top_data = (top.to_dict() or {}) if top.exists else {}
-    main_data = (main.to_dict() or {}) if main.exists else {}
-    return {**top_data, **main_data}
+    def load() -> Optional[dict]:
+        ref = _patient_ref(patient_id)
+        top = ref.get()
+        main = ref.collection("profile").document("main").get()
+        if not top.exists and not main.exists:
+            return None
+        top_data = (top.to_dict() or {}) if top.exists else {}
+        main_data = (main.to_dict() or {}) if main.exists else {}
+        return {**top_data, **main_data}
+
+    return cached_read(patient_id, KIND_PROFILE, load)
 
 
 def fetch_patient_profile(patient_id: str) -> Optional[dict]:
@@ -126,6 +185,7 @@ def fetch_patient_profile(patient_id: str) -> Optional[dict]:
 
 def write_glucose_reading(patient_id: str, reading_id: str, payload: dict) -> None:
     _patient_ref(patient_id).collection("glucose").document(reading_id).set(payload)
+    mark_changed(patient_id, "glucose")
 
 
 def fetch_patient_doc(patient_id: str, subcollection: str, doc_id: str) -> Optional[dict]:
@@ -140,27 +200,32 @@ def delete_patient_doc(patient_id: str, subcollection: str, doc_id: str) -> bool
     if not ref.get().exists:
         return False
     ref.delete()
+    mark_changed(patient_id, subcollection)
     return True
 
 
 def merge_patient_doc(patient_id: str, subcollection: str, doc_id: str, data: dict) -> None:
     """Merge fields into a patient sub-doc (creates it if missing — never raises NotFound)."""
     _patient_ref(patient_id).collection(subcollection).document(doc_id).set(data, merge=True)
+    mark_changed(patient_id, subcollection)
 
 
 def write_patient_meal(patient_id: str, meal_id: str, payload: dict) -> None:
     firestore_client().collection("patients").document(patient_id) \
         .collection("meals").document(meal_id).set(payload)
+    mark_changed(patient_id, "meals")
 
 
 def write_patient_alert(patient_id: str, alert_id: str, payload: dict) -> None:
     firestore_client().collection("patients").document(patient_id) \
         .collection("alerts").document(alert_id).set(payload)
+    mark_changed(patient_id, "alerts")
 
 
 def write_misinfo_log(patient_id: str, query_id: str, payload: dict) -> None:
     firestore_client().collection("patients").document(patient_id) \
         .collection("misinfo_log").document(query_id).set(payload)
+    mark_changed(patient_id, "misinfo_log")
 
 
 def write_audit_log(session_id: str, payload: dict) -> None:
@@ -191,7 +256,10 @@ def push_realtime_child(channel: str, child_id: str, payload: dict) -> None:
 
 
 def firestore_set(collection_path: str, document_id: str, data: dict) -> None:
-    """Write data to any Firestore path. collection_path may be nested, e.g. 'patients/uid/meals'."""
+    """Write data to any Firestore path. collection_path may be nested, e.g. 'patients/uid/meals'.
+
+    Setup scripts only: it does not call `mark_changed`.
+    """
     db = firestore_client()
     parts = collection_path.strip("/").split("/")
     ref = db
