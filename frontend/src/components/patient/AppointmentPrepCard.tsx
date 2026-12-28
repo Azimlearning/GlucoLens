@@ -68,7 +68,7 @@ export function AppointmentPrepCard({ uid }: { uid: string }) {
   const targets = plan?.dietary_targets_to_review ?? []
 
   return (
-    <Card padding="none" as="section" aria-labelledby="visit-plan-title">
+    <Card padding="none" as="section" aria-labelledby="visit-plan-title" data-tour="care-prep">
       <CardHeader
         icon={<ClipboardList />}
         eyebrow="Appointment prep"

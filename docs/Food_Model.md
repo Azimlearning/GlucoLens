@@ -228,7 +228,7 @@ DB yet, add it there first with cited per-100 g values.
 
 ## Relation to the MyDietCam hook
 
-`lookup_mydietcam_model()` in the vision agent is the production hook for MyDietCam (Prof Moy, UTP), a licensed
+`lookup_mydietcam_model()` in the vision agent is the production hook for MyDietCam (Prof Moy Foong Ming, Universiti Malaya), a licensed
 model trained on much larger local datasets. It is untouched and still returns `None` until the licence is in
 place. The local classifier is a separate tool, GlucoLens's own open-data model: when MyDietCam is enabled it
 takes precedence; until then the local classifier provides offline recognition and hints for the LLM.

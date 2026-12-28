@@ -243,7 +243,7 @@ export function MealLogFlow({ onSaved }: MealLogFlowProps) {
   if (phase === "pick" || phase === "ready") {
     return (
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start">
-        <div className="space-y-3">
+        <div className="space-y-3" data-tour="log-photo">
           {phase === "ready" && photo ? (
             <Card padding="none" className="overflow-hidden">
               <img src={photo.previewUrl} alt="Your meal photo" className="max-h-[26rem] w-full bg-gl-bg-sunk object-contain" />
@@ -264,13 +264,15 @@ export function MealLogFlow({ onSaved }: MealLogFlowProps) {
           )}
         </div>
         <Card as="section" className="space-y-6">
-          <ChoiceCards<LoggableMealType>
-            legend="Which meal is this?"
-            options={MEAL_TYPES}
-            value={mealType}
-            onChange={setMealType}
-            columns="grid-cols-2"
-          />
+          <div data-tour="log-mealtype">
+            <ChoiceCards<LoggableMealType>
+              legend="Which meal is this?"
+              options={MEAL_TYPES}
+              value={mealType}
+              onChange={setMealType}
+              columns="grid-cols-2"
+            />
+          </div>
           <div className="space-y-3">
             <Button size="lg" fullWidth onClick={analyse} disabled={!photo} leftIcon={<UtensilsCrossed />}>
               Analyse my {typeLabel.toLowerCase()}
@@ -279,7 +281,7 @@ export function MealLogFlow({ onSaved }: MealLogFlowProps) {
               {photo ? "Nothing is saved until you check the result and tap Save." : "Add a photo first."}
             </p>
           </div>
-          <div className="border-t border-gl-stone-100 pt-5">
+          <div className="border-t border-gl-stone-100 pt-5" data-tour="log-pipeline">
             <AgentPipeline agents={UPLOAD_AGENTS} variant="horizontal" title="Who checks your meal" />
           </div>
         </Card>

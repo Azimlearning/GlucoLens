@@ -162,7 +162,7 @@ export default function PatientWorkspacePage() {
 
           <PatientProfileCard profile={profile} avgRisk={stats?.avg_risk ?? null} />
 
-          <section aria-label="Key numbers, last 14 days" className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+          <section aria-label="Key numbers, last 14 days" data-tour="patient-stats" className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
             <MetricTile
               label="Time in range"
               value={formatPct(stats?.time_in_range_pct)}
@@ -203,6 +203,7 @@ export default function PatientWorkspacePage() {
             <Tabs
               label="Patient record sections"
               idPrefix="pt"
+              tour="patient-tabs"
               value={tab}
               onChange={setTab}
               items={[
@@ -210,7 +211,7 @@ export default function PatientWorkspacePage() {
                 { id: "meals", label: "Meals", icon: <Utensils aria-hidden="true" />, badge: meals.meals.length || undefined },
                 { id: "alerts", label: "Alerts", icon: <BellRing aria-hidden="true" />, badge: unseenAlerts || undefined },
                 { id: "claims", label: "Health claims", icon: <MessageCircleQuestion aria-hidden="true" />, badge: openClaims || undefined },
-                { id: "consult", label: "Consultation", icon: <ClipboardList aria-hidden="true" /> },
+                { id: "consult", label: "Consultation", icon: <ClipboardList aria-hidden="true" />, tour: "patient-tab-consult" },
               ]}
             />
             <div className="pt-6">

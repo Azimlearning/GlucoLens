@@ -130,7 +130,7 @@ export function CaseloadTable({ caseload }: CaseloadTableProps) {
       ) : (
         <>
           {/* Table (md+) */}
-          <div className="hidden overflow-x-auto rounded-lg border border-gl-stone-100 bg-gl-bg-elev shadow-gl-sm md:block">
+          <div data-tour="caseload-table" className="hidden overflow-x-auto rounded-lg border border-gl-stone-100 bg-gl-bg-elev shadow-gl-sm md:block">
             <table className="w-full text-left text-sm">
               <caption className="sr-only">Caseload sorted by risk, highest first</caption>
               <thead className="bg-gl-bg-sunk">
@@ -189,7 +189,7 @@ export function CaseloadTable({ caseload }: CaseloadTableProps) {
           </div>
 
           {/* Cards (< md) */}
-          <ul className="space-y-3 md:hidden">
+          <ul className="space-y-3 md:hidden" data-tour="caseload-table">
             {rows.map((p) => (
               <li key={p.patient_id}>
                 <Link

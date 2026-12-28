@@ -40,7 +40,7 @@ function HomeContent() {
         unavailable={unavailable}
       />
 
-      <section aria-label="Last 14 days at a glance" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <section aria-label="Last 14 days at a glance" data-tour={loading && !overview ? undefined : "home-stats"} className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {loading && !overview ? (
           [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[7.5rem]" />)
         ) : (
@@ -60,7 +60,7 @@ function HomeContent() {
       </section>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-start">
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <HomeMealsCard meals={meals} loading={loading} unavailable={unavailable} />
           <GlucoseInsightsCard
             insights={insights.insights}
@@ -69,7 +69,7 @@ function HomeContent() {
             onRetry={() => void insights.refetch()}
           />
         </div>
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <HomeAlertsCard />
           <nav aria-label="More tools" className="grid gap-3">
             <QuickLink href="/patient/check" icon={<SearchCheck />} title="Heard a health tip?" body="Check if it's safe for you before you try it." />

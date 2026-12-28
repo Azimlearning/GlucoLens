@@ -173,6 +173,7 @@ frontend/
 ├── public/
 │   ├── favicon.svg
 │   ├── logo-mark.svg
+│   ├── onboarding/ob-tour.{js,css}  # Guided-tour engine (loaded after sign-in, see DESIGN.md).
 │   └── agents/<id>-badge.svg        # Small agent-crew badges (generated, see docs/brand/).
 │
 └── src/
@@ -206,7 +207,7 @@ frontend/
     │   └── shared/                  # AppShell, Card, Button, IconButton, Badge, Input/Select/TextArea/Field,
     │                                # Modal, Tabs, SegmentedControl, Skeleton, Spinner, EmptyState, ErrorState,
     │                                # ErrorBoundary, ProtectedRoute, AgentPipeline, AgentChip, AgentIcon,
-    │                                # RiskGauge, TrafficLight, MetricTile, ProgressRing, Logo, UserMenu, …
+    │                                # RiskGauge, TrafficLight, MetricTile, ProgressRing, Logo, UserMenu, Onboarding, …
     │
     ├── hooks/                       # Data hooks — all reads go through the backend API.
     │   ├── useApiQuery.ts           # Generic fetch/loading/error/refetch.
@@ -227,6 +228,7 @@ frontend/
     │   ├── normalize.ts             # Tolerant parsing of API payloads (legacy field names).
     │   ├── types.ts                 # All shared TypeScript types.
     │   ├── constants.ts             # Risk bands, disclaimer, labels.
+    │   ├── onboarding.ts            # First-login intro and tour: words, chapters, targets.
     │   ├── agentTrace.ts            # agent_trace helpers.
     │   └── format.ts                # Date/number formatters.
     │
@@ -303,6 +305,7 @@ ml/
 
 ```
 docs/
+├── readme/                     # Pictures and video for README.md (screens, team, event, agent crew).
 ├── GlucoLens_PRD_v2.md        # Product Requirements Document (this build).
 ├── Food_Model.md               # Local Malaysian-dish classifier: data, licences, training, results, retraining.
 ├── File_Structure.md           # THIS FILE.

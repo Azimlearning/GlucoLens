@@ -89,7 +89,7 @@ export function WeeklyPdfCard({ patientId, patientName }: WeeklyPdfCardProps) {
   const busy = stage !== "idle"
 
   return (
-    <Card padding="none" as="section" aria-labelledby="weekly-pdf-title" className="flex flex-col">
+    <Card padding="none" as="section" aria-labelledby="weekly-pdf-title" data-tour="patient-pdf" className="flex flex-col">
       <CardHeader
         as="h3"
         icon={<AgentIcon agent="report" size="md" state={stage === "generating" ? "running" : "resting"} decorative />}

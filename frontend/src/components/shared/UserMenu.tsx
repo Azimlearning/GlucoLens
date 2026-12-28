@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react"
 import clsx from "clsx"
-import { ChevronDown, LogOut } from "lucide-react"
+import { ChevronDown, Compass, LogOut } from "lucide-react"
 import { useAuth } from "@/contexts/AuthContext"
 import { initials } from "@/lib/format"
 
@@ -106,6 +106,18 @@ export function UserMenu({ tone = "light", showName = false, className }: UserMe
               {roleLabel}
             </p>
           </div>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false)
+              window.OBTour?.openChecklist()
+            }}
+            className="flex w-full items-center gap-2.5 border-b border-gl-stone-100 px-4 py-3 text-sm font-semibold transition-colors hover:bg-gl-stone-50 focus-visible:bg-gl-stone-50 focus-visible:outline-none"
+          >
+            <Compass aria-hidden="true" className="h-4 w-4" />
+            Show me around
+          </button>
           <button
             type="button"
             role="menuitem"

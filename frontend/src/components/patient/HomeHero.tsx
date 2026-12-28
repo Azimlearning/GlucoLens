@@ -33,7 +33,7 @@ export function HomeHero({ firstName, latest, timeInRange, mealsToday, loading, 
   const status = latest ? READING_STATUS[readingStatus(latest.value_mmol, latest.context)] : null
   const tir = timeInRange === null ? null : Math.round(timeInRange)
   return (
-    <Card variant="ink" padding="none" as="section" aria-labelledby="home-hero-title">
+    <Card variant="ink" padding="none" as="section" aria-labelledby="home-hero-title" data-tour={loading && !latest ? undefined : "home-hero"}>
       <div className="relative grid gap-8 p-6 sm:p-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-10">
         <div className="min-w-0">
           <p className="eyebrow !text-gl-stone-300">{greeting()}</p>

@@ -39,7 +39,7 @@ For full product detail see `docs/GlucoLens_PRD_v2.md`.
 | `scripts/` | `seed_demo.py` (recent demo history), `smoke_test.py` (live API check), older seed/reset/warmup scripts. |
 | `docs/` | This file, the PRD, the file-structure spec, the checklist. |
 
-The full canonical tree is in `docs/File_Structure.md` — **deviating from it requires updating that file**.
+The full canonical tree is in `File_Structure.md` — **deviating from it requires updating that file**.
 
 ---
 
@@ -232,7 +232,7 @@ routers/  →  agents/  →  tools/  →  models/
 5. Add a new event type to `EVENT_REQUIREMENTS` if the agent introduces a new event.
 6. Write a router endpoint if needed.
 7. Document in `docs/GlucoLens_PRD_v2.md` Section 5.
-8. Update `docs/File_Structure.md` to reflect the new file.
+8. Update `File_Structure.md` to reflect the new file.
 
 ## How to Add a New API Endpoint
 
@@ -389,8 +389,8 @@ cd frontend && npx playwright test
 | Pipeline routing | `docs/GlucoLens_PRD_v2.md` Section 7 |
 | API contracts | `docs/GlucoLens_PRD_v2.md` Section 8 |
 | Firestore schema | `docs/GlucoLens_PRD_v2.md` Section 9 |
-| File locations | `docs/File_Structure.md` |
-| Build progress | `docs/Checklist.md` |
+| File locations | `File_Structure.md` |
+| Build progress | `Checklist.md` |
 
 ---
 

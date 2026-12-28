@@ -39,7 +39,7 @@ export function WeeklyReportCard() {
   }
 
   return (
-    <Card padding="none" as="section" aria-labelledby="weekly-report-title">
+    <Card padding="none" as="section" aria-labelledby="weekly-report-title" data-tour="care-report">
       <CardHeader icon={<FileText />} eyebrow="Weekly report" title={<span id="weekly-report-title">Your week on paper</span>} description="A PDF you can print or show at your next appointment." />
       <CardSection>
         <ul className="space-y-2">

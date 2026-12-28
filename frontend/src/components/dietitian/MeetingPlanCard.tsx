@@ -49,7 +49,7 @@ export function MeetingPlanCard({ result, running, error, onGenerate }: MeetingP
   const priority = PRIORITY[plan?.priority ?? ""] ?? (plan?.priority ? { label: titleCase(plan.priority), cls: "bg-gl-stone-50 text-gl-stone-600" } : null)
 
   return (
-    <Card padding="none" as="section" aria-labelledby="meeting-plan-title">
+    <Card padding="none" as="section" aria-labelledby="meeting-plan-title" data-tour="patient-plan">
       <CardHeader
         as="h3"
         icon={<AgentIcon agent="scheduling" size="md" state={running ? "running" : "resting"} decorative />}

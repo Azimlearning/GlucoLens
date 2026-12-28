@@ -22,7 +22,9 @@ function CareContent() {
         {error && !overview ? (
           <ErrorState variant="inline" title="Couldn't load your dietitian" message={error} onRetry={() => void refetch()} retrying={loading} />
         ) : (
-          <DietitianCard dietitian={overview?.dietitian} loading={loading} />
+          <div data-tour={loading && !overview ? undefined : "care-dietitian"}>
+            <DietitianCard dietitian={overview?.dietitian} loading={loading} />
+          </div>
         )}
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:items-start">
           <WeeklyReportCard />

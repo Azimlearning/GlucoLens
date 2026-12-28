@@ -127,10 +127,13 @@ def fetch_recent_glucose(patient_id: str, days: Optional[int] = 14) -> list[dict
     return [r for r in readings if r.get("value_mmol") is not None]
 
 
-def fetch_recent_alerts(patient_id: str, limit: int = 20) -> list[dict]:
-    """Most recent alerts, newest first."""
-    return _safe("alerts", lambda: _stream_subcollection(
-        patient_id, "alerts", normalize_alert, max_docs=max(limit, 1)))[:limit]
+def fetch_recent_alerts(patient_id: str, limit: Optional[int] = 20, days: Optional[int] = None) -> list[dict]:
+    """Most recent alerts, newest first: at most `limit` of them, and only the last `days` days if given."""
+    # A time window is applied after the read, so read the full set for it.
+    max_docs = max(limit, 1) if (limit and days is None) else MAX_DOCS
+    alerts = _safe("alerts", lambda: _within_days(_stream_subcollection(
+        patient_id, "alerts", normalize_alert, max_docs=max_docs), days))
+    return alerts[:limit] if limit else alerts
 
 
 def fetch_recent_misinfo(patient_id: str, limit: int = 20) -> list[dict]:

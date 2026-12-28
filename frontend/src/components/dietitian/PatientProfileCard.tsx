@@ -43,7 +43,7 @@ export function PatientProfileCard({ profile, avgRisk }: PatientProfileCardProps
   const hba1cTone = profile.hba1c === null ? undefined : profile.hba1c >= 8 ? "bad" : profile.hba1c >= 7 ? "warn" : undefined
   const bmiTone = profile.bmi === null ? undefined : profile.bmi >= 27.5 ? "bad" : profile.bmi >= 23 ? "warn" : undefined
   return (
-    <section aria-label="Clinical profile" className="gl-grain-ink relative overflow-hidden rounded-lg bg-gl-ink p-5 text-gl-bg shadow-gl-ink sm:p-6">
+    <section aria-label="Clinical profile" data-tour="patient-profile" className="gl-grain-ink relative overflow-hidden rounded-lg bg-gl-ink p-5 text-gl-bg shadow-gl-ink sm:p-6">
       <div className="relative grid gap-6 lg:grid-cols-[1fr_auto]">
         <div className="grid gap-6 md:grid-cols-3">
           <Group icon={<Target aria-hidden="true" />} title="Clinical measures">

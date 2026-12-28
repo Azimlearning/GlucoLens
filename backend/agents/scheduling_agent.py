@@ -34,18 +34,19 @@ PRIORITIES = ("routine", "urgent", "critical")
 # === Tools ===
 
 def fetch_recent_meals(patient_id: str, limit: int = 20) -> list[dict]:
-    """Meals from the last 14 days; if none, the most recent `limit` meals ever logged."""
-    meals = patient_data.fetch_recent_meals(patient_id, days=LOOKBACK_DAYS, limit=limit)
+    """Every meal from the last 14 days; if none, the most recent `limit` meals ever logged."""
+    meals = patient_data.fetch_recent_meals(patient_id, days=LOOKBACK_DAYS)
     return meals or patient_data.fetch_recent_meals(patient_id, days=None, limit=limit)
 
 
 def fetch_recent_glucose(patient_id: str, limit: int = 40) -> list[dict]:
+    """Every reading from the last 14 days; if none, the most recent `limit` readings ever logged."""
     readings = patient_data.fetch_recent_glucose(patient_id, days=LOOKBACK_DAYS)
-    return (readings or patient_data.fetch_recent_glucose(patient_id, days=None))[:limit]
+    return readings or patient_data.fetch_recent_glucose(patient_id, days=None)[:limit]
 
 
-def fetch_recent_alerts(patient_id: str, limit: int = 10) -> list[dict]:
-    return patient_data.fetch_recent_alerts(patient_id, limit=limit)
+def fetch_recent_alerts(patient_id: str) -> list[dict]:
+    return patient_data.fetch_recent_alerts(patient_id, limit=None, days=LOOKBACK_DAYS)
 
 
 def fetch_recent_misinfo(patient_id: str, limit: int = 5) -> list[dict]:

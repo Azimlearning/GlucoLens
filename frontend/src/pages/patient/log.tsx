@@ -33,8 +33,8 @@ export default function PatientLogPage() {
           value={mode}
           onChange={setMode}
           options={[
-            { value: "meal", label: "Meal photo", icon: <Camera /> },
-            { value: "glucose", label: "Glucose reading", icon: <Droplet /> },
+            { value: "meal", label: "Meal photo", icon: <Camera />, tour: "log-mode-meal" },
+            { value: "glucose", label: "Glucose reading", icon: <Droplet />, tour: "log-mode" },
           ]}
         />
       </PageHeader>

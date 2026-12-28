@@ -107,7 +107,7 @@ function TrendsContent() {
           value={range}
           onChange={setRange}
           options={[
-            { value: "7", label: "7 days" },
+            { value: "7", label: "7 days", tour: glucoseLoading ? undefined : "trends-range" },
             { value: "14", label: "14 days" },
             { value: "30", label: "30 days" },
           ]}
@@ -128,7 +128,7 @@ function TrendsContent() {
           )}
         </section>
 
-        <Card padding="none" as="section" aria-labelledby="glucose-trend-title">
+        <Card padding="none" as="section" aria-labelledby="glucose-trend-title" data-tour={glucoseLoading ? undefined : "trends-chart"}>
           <CardHeader
             eyebrow="Glucose"
             title={<span id="glucose-trend-title">Your readings</span>}
@@ -173,7 +173,7 @@ function TrendsContent() {
         </Card>
 
         <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
-          <Card padding="none" as="section" aria-labelledby="meal-risk-title">
+          <Card padding="none" as="section" aria-labelledby="meal-risk-title" data-tour={mealsLoading ? undefined : "trends-risk"}>
             <CardHeader
               eyebrow="Meals"
               title={<span id="meal-risk-title">Meal risk by day</span>}

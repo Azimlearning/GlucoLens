@@ -136,7 +136,7 @@ export function AppShell<T extends string>({
         )}
 
         <nav aria-label="Main" className="relative mt-4 flex-1 overflow-y-auto px-3">
-          <ul className="space-y-1">
+          <ul className="space-y-1" data-tour="nav">
             {navItems.map((item) => {
               const active = item.id === activeId
               return (
@@ -196,7 +196,7 @@ export function AppShell<T extends string>({
       )}
 
       {/* ── Bottom tab bar (mobile) ── */}
-      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 border-t border-gl-stone-100 bg-gl-bg-elev/95 pb-safe backdrop-blur lg:hidden">
+      <nav aria-label="Main" data-tour="nav" className="fixed inset-x-0 bottom-0 z-40 border-t border-gl-stone-100 bg-gl-bg-elev/95 pb-safe backdrop-blur lg:hidden">
         <ul className="mx-auto flex max-w-xl items-stretch">
           {navItems.map((item) => {
             const active = item.id === activeId

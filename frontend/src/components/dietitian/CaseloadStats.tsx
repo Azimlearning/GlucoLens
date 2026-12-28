@@ -58,7 +58,7 @@ function Tile({ label, value, icon, caption, alert, href }: TileProps) {
 /** Ink triage strip at the top of the caseload: the four numbers that decide who to look at first. */
 export function CaseloadStats({ patients, highRisk, unseenAlerts, undiscussedClaims, summary }: CaseloadStatsProps) {
   return (
-    <section aria-label="Caseload summary" className="gl-grain-ink relative overflow-hidden rounded-lg bg-gl-ink p-4 text-gl-bg shadow-gl-ink sm:p-5">
+    <section aria-label="Caseload summary" data-tour={patients === null ? undefined : "caseload-stats"} className="gl-grain-ink relative overflow-hidden rounded-lg bg-gl-ink p-4 text-gl-bg shadow-gl-ink sm:p-5">
       <div className="relative grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Tile label="Patients" value={patients} icon={<Users aria-hidden="true" />} caption="Assigned to you" />
         <Tile

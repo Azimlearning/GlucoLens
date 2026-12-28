@@ -96,7 +96,7 @@ export default function DietitianInboxPage() {
         </Card>
       ) : (
         <div className="grid items-start gap-6 xl:grid-cols-2">
-          <Card padding="none" as="section" aria-labelledby="inbox-alerts-title">
+          <Card padding="none" as="section" aria-labelledby="inbox-alerts-title" data-tour={firstLoad ? undefined : "inbox-alerts"}>
             <CardHeader
               title={<span id="inbox-alerts-title">Alerts</span>}
               description={dashboard ? `${dashboard.stats.unseen_alerts} unseen across ${dashboard.stats.patients} patients · latest ${alerts.length} shown` : "Loading…"}
@@ -156,7 +156,7 @@ export default function DietitianInboxPage() {
             </CardSection>
           </Card>
 
-          <Card padding="none" as="section" aria-labelledby="inbox-claims-title" id="claims" className="scroll-mt-24">
+          <Card padding="none" as="section" aria-labelledby="inbox-claims-title" data-tour={firstLoad ? undefined : "inbox-claims"} id="claims" className="scroll-mt-24">
             <CardHeader
               title={<span id="inbox-claims-title">Health claims</span>}
               description={dashboard ? `${dashboard.stats.undiscussed_misinfo} waiting to be discussed` : "Loading…"}

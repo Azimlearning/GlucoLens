@@ -71,6 +71,7 @@ function HistoryContent() {
       >
         <SegmentedControl<Range>
           label="Show meals from"
+          tour="history-range"
           value={range}
           onChange={setRange}
           options={[
@@ -107,10 +108,10 @@ function HistoryContent() {
         />
       ) : (
         <div className="space-y-8">
-          {groups.map(([key, dayMeals]) => {
+          {groups.map(([key, dayMeals], i) => {
             const kcal = dayMeals.reduce((a, m) => a + (m.calories || 0), 0)
             return (
-              <section key={key} aria-labelledby={`day-${key}`}>
+              <section key={key} aria-labelledby={`day-${key}`} data-tour={i === 0 ? "history-list" : undefined}>
                 <div className="mb-3 flex items-baseline justify-between gap-3">
                   <h2 id={`day-${key}`} className="font-display text-h4 font-semibold text-gl-ink">
                     {formatDayLabel(dayMeals[0].timestamp)}

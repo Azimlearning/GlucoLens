@@ -1,4 +1,6 @@
 """Scheduling agent: plan validation, data-driven fallback, strict JSON retry."""
+from datetime import datetime, timedelta, timezone
+
 from backend.agents import scheduling_agent as sa
 
 GOOD = {"priority": "URGENT", "duration_min": "45", "meeting_date_suggestion": "within 1 week",
@@ -52,3 +54,14 @@ def test_generate_meeting_plan_fallback(monkeypatch, demo_db):
     plan = sa.generate_meeting_plan("uid_rahman")
     assert plan["fallback"] is True and plan["agenda_items"]
     assert "metformin" in sa._build_patient_summary({"medications": [{"name": "metformin", "dose": ""}]}, {})
+
+
+def test_plan_covers_the_whole_14_day_window(monkeypatch):
+    """The agenda says "last 14 days", so nothing inside the window may be cut off, and nothing older counted."""
+    now = datetime.now(timezone.utc)
+    recent = [{"value_mmol": 7.0, "timestamp": (now - timedelta(hours=5 * i)).isoformat()} for i in range(60)]
+    old = [{"value_mmol": 7.0, "timestamp": (now - timedelta(days=30)).isoformat()}]
+    monkeypatch.setattr(sa.patient_data, "_stream_subcollection", lambda *a, **k: recent + old)
+    assert len(sa.fetch_recent_meals("p")) == 60
+    assert len(sa.fetch_recent_glucose("p")) == 60
+    assert len(sa.fetch_recent_alerts("p")) == 60

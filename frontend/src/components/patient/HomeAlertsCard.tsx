@@ -40,7 +40,7 @@ export function HomeAlertsCard() {
   }
 
   return (
-    <Card padding="none" as="section" aria-labelledby="home-alerts-title">
+    <Card padding="none" as="section" aria-labelledby="home-alerts-title" data-tour={alertsLoading && !alerts.length && !alertsError ? undefined : "home-alerts"}>
       <CardHeader
         eyebrow="Alerts"
         title={<span id="home-alerts-title">{unseen.length ? `${unseen.length} new alert${unseen.length === 1 ? "" : "s"}` : "You're all caught up"}</span>}

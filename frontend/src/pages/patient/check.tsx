@@ -113,7 +113,7 @@ function CheckContent() {
       />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start">
-        <Card as="section" aria-label="Ask about a claim">
+        <Card as="section" aria-label="Ask about a claim" data-tour="check-form">
           <form onSubmit={onSubmit} noValidate className="space-y-4">
             <TextArea
               ref={inputRef}
@@ -135,10 +135,11 @@ function CheckContent() {
                 Or try one of these
               </p>
               <ul aria-labelledby="examples-label" className="flex flex-wrap gap-2">
-                {EXAMPLES.map((ex) => (
+                {EXAMPLES.map((ex, i) => (
                   <li key={ex}>
                     <button
                       type="button"
+                      data-tour={i === 0 ? "check-examples" : undefined}
                       disabled={running}
                       onClick={() => {
                         setText(ex)
@@ -192,7 +193,7 @@ function CheckContent() {
         </div>
       </div>
 
-      <Card padding="none" as="section" className="mt-8">
+      <Card padding="none" as="section" className="mt-8" data-tour={loading && !overview ? undefined : "check-past"}>
         <CardHeader icon={<History />} eyebrow="Your history" title="Claims you've checked" description="Your dietitian can see these too, so you can talk them through together." />
         <CardSection>
           {loading && !overview ? (

@@ -8,6 +8,8 @@ export interface TabItem<T extends string = string> {
   /** Small count/badge after the label. */
   badge?: ReactNode
   disabled?: boolean
+  /** data-tour target name (onboarding). */
+  tour?: string
 }
 
 export interface TabsProps<T extends string = string> {
@@ -19,13 +21,15 @@ export interface TabsProps<T extends string = string> {
   /** Prefix for tab/panel ids so TabPanel can reference them. */
   idPrefix?: string
   className?: string
+  /** data-tour target name for the tab list (onboarding). */
+  tour?: string
 }
 
 /**
  * Underline tabs (WAI-ARIA tabs pattern: arrow keys / Home / End move focus+selection).
  * Render content with <TabPanel idPrefix=… id=… active=…>.
  */
-export function Tabs<T extends string>({ items, value, onChange, label, idPrefix = "tabs", className }: TabsProps<T>) {
+export function Tabs<T extends string>({ items, value, onChange, label, idPrefix = "tabs", className, tour }: TabsProps<T>) {
   const refs = useRef<Array<HTMLButtonElement | null>>([])
   const listRef = useRef<HTMLDivElement>(null)
   const enabled = items.filter((i) => !i.disabled)
@@ -63,6 +67,7 @@ export function Tabs<T extends string>({ items, value, onChange, label, idPrefix
       ref={listRef}
       role="tablist"
       aria-label={label}
+      data-tour={tour}
       onKeyDown={onKeyDown}
       className={clsx("flex gap-1 overflow-x-auto border-b border-gl-stone-100 [scrollbar-width:none]", className)}
     >
@@ -76,6 +81,7 @@ export function Tabs<T extends string>({ items, value, onChange, label, idPrefix
             }}
             type="button"
             role="tab"
+            data-tour={item.tour}
             id={`${idPrefix}-tab-${item.id}`}
             aria-selected={selected}
             aria-controls={`${idPrefix}-panel-${item.id}`}

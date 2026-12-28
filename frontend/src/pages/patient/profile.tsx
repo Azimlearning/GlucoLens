@@ -92,7 +92,7 @@ function ProfileContent() {
             </CardSection>
           </Card>
 
-          <Card padding="none" as="section">
+          <Card padding="none" as="section" data-tour={pending ? undefined : "profile-details"}>
             <CardHeader icon={<Pill />} eyebrow="Medicines" title="What you take" description="GlucoLens checks your meals and health claims against these." />
             <CardSection>
               {pending ? (
@@ -133,7 +133,7 @@ function ProfileContent() {
         </div>
 
         <div className="space-y-6">
-          <Card padding="none" as="section">
+          <Card padding="none" as="section" data-tour={pending ? undefined : "profile-targets"}>
             <CardHeader icon={<Target />} eyebrow="Targets" title="Your goals for each meal" description="Every meal you log is checked against these." />
             <CardSection>
               <TargetList rows={perMeal} pending={pending} />

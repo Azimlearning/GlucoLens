@@ -278,3 +278,21 @@ Accent hexes in `crew.json`, `constants/agents.ts` and `tailwind.config.js` (`ag
 1. `AgentPipeline` progress bar width (`style={{ width: pct% }}`) — dynamic value.
 2. Generated `AgentAvatar.tsx` (`style={{ overflow: 'visible' }}`) — generated file, not hand-edited.
 3. Chart libraries' computed SVG attributes.
+
+---
+
+## 7. Onboarding (intro, tour, "Tour" launcher)
+
+- **Who and when:** every signed-in user, on their first sign-in on a browser (stored per uid in `localStorage`, keys `glucolens.v1.*`). It starts only inside the app shell, never on `/`. Signing out removes it; signing in as someone else rebuilds it.
+- **Replay:** the "Tour" pill (bottom-right; bottom-left above the tab bar below `lg`; hidden there on `/patient/log`) or **Show me around** in the account menu.
+- **Patient chapters:** Home, Log a meal, Meals, Trends, Check, Care, Profile.
+- **Dietitian chapters:** Caseload, Inbox, Patient record (first patient in the caseload; left out if there is none).
+- **Where it lives:** words and targets in `src/lib/onboarding.ts`, mount in `components/shared/Onboarding.tsx`, engine in `public/onboarding/` (azimskill `onboardingv2`, plus `destroy()`, phone scrolling and brand CSS; keep these when updating it). Targets are `data-tour="..."` attributes; leave them off while a block is still loading.
+- **Rule:** no step writes data, calls an AI model or opens a file picker. The only "press it" steps switch a view or fill the claim box.
+- **Check:** run the backend on `:8000`, build with `NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1`, `npx next start -p 3000`, then:
+
+```bash
+uv run --no-project --with playwright python <skill>/scripts/check_tour.py http://localhost:3000 --out <folder> --enter "Continue as Rahman"
+uv run --no-project --with playwright python <skill>/scripts/check_tour.py http://localhost:3000 --out <folder> --enter "Continue as Dr. Aisyah" --skip-page /dietitian/uid_meiling   # same chapter as the first patient
+```
+In Git Bash prefix `MSYS_NO_PATHCONV=1`.

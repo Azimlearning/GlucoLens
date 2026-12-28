@@ -33,7 +33,7 @@
 - GlucoLens converts each of those meals into a clinical data point usable by both patient and clinician.
 
 ### Intellectual Property Basis
-The production system is designed to integrate **MyDietCam** (Prof Moy, UTP) — an AI food-recognition model trained on Malaysian/local food datasets. The 72-hour build uses **GPT-4V** as a vision substitute behind a stable interface (`recognize_food_items`) so the MyDietCam model can be swapped in without disturbing downstream agents.
+The production system is designed to integrate **MyDietCam** (Prof Moy Foong Ming, Universiti Malaya) — an AI food-recognition model trained on Malaysian/local food datasets. The 72-hour build uses **GPT-4V** as a vision substitute behind a stable interface (`recognize_food_items`) so the MyDietCam model can be swapped in without disturbing downstream agents.
 
 ### Scope
 - **In scope:** Meal photo analysis, nutritional decomposition, clinical personalization, alert generation, weekly PDF reporting, misinformation checking, dietitian caseload view.

@@ -6,6 +6,8 @@ export interface SegmentOption<T extends string = string> {
   label: ReactNode
   icon?: ReactNode
   disabled?: boolean
+  /** data-tour target name (onboarding). */
+  tour?: string
 }
 
 export interface SegmentedControlProps<T extends string = string> {
@@ -17,11 +19,13 @@ export interface SegmentedControlProps<T extends string = string> {
   size?: "sm" | "md"
   fullWidth?: boolean
   className?: string
+  /** data-tour target name for the whole group (onboarding). */
+  tour?: string
 }
 
 /** Pill-shaped single choice (radiogroup semantics, arrow-key navigation). */
 export function SegmentedControl<T extends string>({
-  options, value, onChange, label, size = "md", fullWidth, className,
+  options, value, onChange, label, size = "md", fullWidth, className, tour,
 }: SegmentedControlProps<T>) {
   const refs = useRef<Array<HTMLButtonElement | null>>([])
 
@@ -41,6 +45,7 @@ export function SegmentedControl<T extends string>({
     <div
       role="radiogroup"
       aria-label={label}
+      data-tour={tour}
       onKeyDown={onKeyDown}
       className={clsx("inline-flex gap-1 rounded-pill border border-gl-stone-100 bg-gl-bg-sunk p-1", fullWidth && "flex w-full", className)}
     >
@@ -54,6 +59,7 @@ export function SegmentedControl<T extends string>({
             }}
             type="button"
             role="radio"
+            data-tour={o.tour}
             aria-checked={selected}
             tabIndex={selected ? 0 : -1}
             disabled={o.disabled}
