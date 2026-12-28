@@ -173,6 +173,7 @@ frontend/
 ├── public/
 │   ├── favicon.svg
 │   ├── logo-mark.svg
+│   ├── glucolens.mp4                # 25-second launch video, linked from the README.
 │   ├── onboarding/ob-tour.{js,css}  # Guided-tour engine (loaded after sign-in, see DESIGN.md).
 │   └── agents/<id>-badge.svg        # Small agent-crew badges (generated, see docs/brand/).
 │
@@ -305,7 +306,7 @@ ml/
 
 ```
 docs/
-├── readme/                     # Pictures and video for README.md (screens, team, event, agent crew).
+├── readme/                     # Pictures for README.md (screens, team, event, agent crew).
 ├── GlucoLens_PRD_v2.md        # Product Requirements Document (this build).
 ├── Food_Model.md               # Local Malaysian-dish classifier: data, licences, training, results, retraining.
 ├── File_Structure.md           # THIS FILE.
