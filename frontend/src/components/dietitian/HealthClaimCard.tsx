@@ -120,7 +120,7 @@ export function HealthClaimCard({ claim, pending, onMarkDiscussed, showPatient }
             const host = hostOf(s.url)
             const title = s.title || host || s.source || `Source ${i + 1}`
             return (
-              <li key={i} className="rounded-sm bg-gl-bg-sunk px-3 py-2 text-sm">
+              <li key={i} className="rounded-sm bg-gl-bg-sunk px-3 py-2 text-sm [overflow-wrap:anywhere]">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                   {s.url ? (
                     <a

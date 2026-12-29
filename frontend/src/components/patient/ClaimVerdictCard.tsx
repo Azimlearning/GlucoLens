@@ -140,7 +140,7 @@ export function ClaimVerdictCard({ view, headingLevel = "h2", showClaim = true }
                 const host = hostOf(s.url)
                 const title = s.title || host || `Source ${i + 1}`
                 return (
-                  <li key={`${s.url ?? title}-${i}`} className="rounded-md bg-gl-bg-sunk px-3.5 py-3">
+                  <li key={`${s.url ?? title}-${i}`} className="rounded-md bg-gl-bg-sunk px-3.5 py-3 [overflow-wrap:anywhere]">
                     {s.url ? (
                       <a
                         href={s.url}

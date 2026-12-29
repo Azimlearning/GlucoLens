@@ -160,7 +160,7 @@ function CheckContent() {
           </form>
         </Card>
 
-        <div ref={resultRef} tabIndex={-1} className="space-y-4 focus:outline-none" aria-live="polite">
+        <div ref={resultRef} tabIndex={-1} className="min-w-0 space-y-4 focus:outline-none" aria-live="polite">
           {running ? (
             <Card variant="ink">
               <AgentPipeline agents={PIPELINES.misinfo} running surface="ink" title="Checking medical sources" className="relative" />
