@@ -173,7 +173,7 @@ frontend/
 ├── public/
 │   ├── favicon.svg
 │   ├── logo-mark.svg
-│   ├── glucolens.mp4                # 25-second launch video, linked from the README.
+│   ├── glucolens.mp4                # 64-second explainer (also on YouTube, which the README links to).
 │   ├── onboarding/ob-tour.{js,css}  # Guided-tour engine (loaded after sign-in, see DESIGN.md).
 │   └── agents/<id>-badge.svg        # Small agent-crew badges (generated, see docs/brand/).
 │

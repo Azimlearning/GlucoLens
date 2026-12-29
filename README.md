@@ -9,7 +9,7 @@ A meal photo becomes diabetes-aware feedback for the patient and a clinical brie
 
 <p>
   <a href="https://glucolens-phi.vercel.app"><img src="https://img.shields.io/badge/Live_demo-glucolens--phi.vercel.app-b45309?style=for-the-badge&logo=vercel&logoColor=white" alt="Live demo: glucolens-phi.vercel.app"></a>
-  <a href="https://glucolens-phi.vercel.app/glucolens.mp4"><img src="https://img.shields.io/badge/Watch-25--second_video-ff0000?style=for-the-badge" alt="Watch the 25-second video"></a>
+  <a href="https://youtu.be/2XBCisJFz_A"><img src="https://img.shields.io/badge/Watch-64--second_video-ff0000?style=for-the-badge" alt="Watch the 64-second video"></a>
   <img src="https://img.shields.io/badge/UM_Deep_Tech_Challenge_2026-Finalist-c9184a?style=for-the-badge" alt="UM Deep Tech Challenge 2026: Finalist">
   <img src="https://img.shields.io/badge/Backend_tests-275_passing-2ea44f?style=for-the-badge" alt="Backend tests: 275 passing">
 </p>
@@ -60,8 +60,8 @@ About 3.6 million Malaysian adults (15.6%) live with diabetes ([NHMS 2023 fact s
 > These demo accounts are public and shared. **Do not enter real health information.** GlucoLens is a student project, not a medical device, and it has not been clinically validated.
 
 <p align="center">
-  <a href="https://glucolens-phi.vercel.app/glucolens.mp4"><img src="docs/readme/glucolens-loop.gif" width="640" alt="Play the 25-second GlucoLens video"></a><br>
-  <sub>Click to watch the <a href="https://glucolens-phi.vercel.app/glucolens.mp4">25-second video</a> (with sound)</sub>
+  <a href="https://youtu.be/2XBCisJFz_A"><img src="docs/readme/glucolens-loop.gif" width="640" alt="Play the 64-second GlucoLens video on YouTube"></a><br>
+  <sub>Click to watch the <a href="https://youtu.be/2XBCisJFz_A">64-second video</a>: the problem, and how GlucoLens answers it</sub>
 </p>
 
 ## Run it locally
