@@ -41,6 +41,7 @@
       autoStart: true,
       startDelay: 700,
       targetTimeout: 7000,
+      loadFailed: null,                // function () -> boolean: the page shows an error, so a missing target won't come
       settleMs: 350,                   // after a target appears, let the page finish laying out before measuring
       scrollOffset: 0,                 // a fixed header's height, so a scrolled-to target is not under it
       scrollBottom: 0,                 // a fixed bottom bar's height (phones)
@@ -163,14 +164,22 @@
       clearInterval(poll);
       cb(node);
     }
+    var failedChecks = 0;
     function check() { var n = find(target); if (n) finish(n); }
+    function pollOnce() {
+      check();
+      if (done || !C.loadFailed) return;
+      // Seen on two polls in a row, so an error that is already being retried doesn't count.
+      failedChecks = C.loadFailed() ? failedChecks + 1 : 0;
+      if (failedChecks >= 2) finish(null);
+    }
     check();
     if (done) return function () {};
     if (window.MutationObserver) {
       mo = new MutationObserver(check);
       mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-tour", "style", "class", "hidden"] });
     }
-    poll = setInterval(check, 200);
+    poll = setInterval(pollOnce, 200);
     timer = setTimeout(function () { finish(null); }, ms);
     return function () { done = true; if (mo) mo.disconnect(); clearTimeout(timer); clearInterval(poll); };
   }
@@ -448,6 +457,7 @@
       bubble.appendChild(el("h3", "", "Opening " + ch.title + "\u2026"));
       var row = el("div", "ob-row");
       row.appendChild(button("ob-skip", "End tour", function () { end(false); }, "end"));
+      row.appendChild(button("ob-btn", "Skip", next, "next"));
       bubble.appendChild(row);
       centre();
     }
@@ -467,7 +477,10 @@
       p.id = "ob-stop-text";
       bubble.appendChild(p);
       bubble.setAttribute("aria-describedby", "ob-stop-text");
-      if (step.action === "click") bubble.appendChild(el("p", "ob-try", step.tryText || "Try it: press the highlighted control."));
+      if (!target && C.loadFailed && C.loadFailed()) {
+        bubble.appendChild(el("p", "ob-try", "This part couldn't load just now. You can carry on and come back to it."));
+      }
+      if (step.action === "click" && target) bubble.appendChild(el("p", "ob-try", step.tryText || "Try it: press the highlighted control."));
       var row = el("div", "ob-row");
       row.appendChild(button("ob-skip", "End tour", function () { end(false); }, "end"));
       if (si > 0 || (mode === "all" && ci > 0)) row.appendChild(button("ob-btn", "Back", back, "back"));

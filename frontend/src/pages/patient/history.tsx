@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/shared/Skeleton"
 import { MealHistoryItem } from "@/components/patient/MealHistoryItem"
 import { PatientShell } from "@/components/patient/PatientShell"
 import { usePatientShell } from "@/components/patient/PatientShellContext"
-import { usePatientMeals } from "@/hooks/usePatientRecords"
+import { RECENT, usePatientMeals } from "@/hooks/usePatientRecords"
 import { useToast } from "@/hooks/useToast"
 import { api, getErrorMessage } from "@/lib/api"
 import { dayKey, formatDayLabel, formatKcal, formatTime } from "@/lib/format"
@@ -27,7 +27,7 @@ function HistoryContent() {
   const { uid } = usePatientShell()
   const toast = useToast()
   const [range, setRange] = useState<Range>("30")
-  const { meals, loading, error, refetch, setMeals } = usePatientMeals(uid, { days: Number(range), limit: 300 })
+  const { meals, loading, error, refetch, setMeals } = usePatientMeals(uid, { days: Number(range), limit: RECENT.limit })
   const [pending, setPending] = useState<Meal | null>(null)
   const [deleting, setDeleting] = useState(false)
 

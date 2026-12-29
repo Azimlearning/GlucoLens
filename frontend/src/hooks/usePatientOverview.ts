@@ -17,7 +17,7 @@ export function usePatientOverview(patientId: string | null | undefined): {
   const { data, loading, error, refetch, setData } = useApiQuery(
     () => api.getPatientOverview(patientId as string),
     [patientId],
-    { enabled: !!patientId },
+    { enabled: !!patientId, cacheKey: `overview/${patientId}` },
   )
   return { overview: data, loading, error, refetch, setOverview: setData }
 }

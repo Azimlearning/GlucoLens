@@ -16,7 +16,7 @@ import { PatientShell } from "@/components/patient/PatientShell"
 import { usePatientShell } from "@/components/patient/PatientShellContext"
 import { usePatientInsights } from "@/hooks/usePatientInsights"
 import { usePatientOverview } from "@/hooks/usePatientOverview"
-import { usePatientGlucose, usePatientMeals } from "@/hooks/usePatientRecords"
+import { RECENT, usePatientGlucose, usePatientMeals } from "@/hooks/usePatientRecords"
 import { dayKey, formatMmol, formatNumber, riskBand, riskLabel } from "@/lib/format"
 import { RISK_BAND_HIGH, RISK_BAND_MODERATE } from "@/lib/constants"
 import { DEFAULT_TARGETS } from "@/lib/normalize"
@@ -32,10 +32,10 @@ function TrendsContent() {
   const [range, setRange] = useState<Range>("14")
   const days = Number(range)
 
-  const glucose = usePatientGlucose(uid, 30)
-  const mealsQ = usePatientMeals(uid, { days: 30, limit: 200 })
+  const glucose = usePatientGlucose(uid, RECENT.days)
+  const mealsQ = usePatientMeals(uid, RECENT)
   const { overview } = usePatientOverview(uid)
-  const insights = usePatientInsights(!!uid)
+  const insights = usePatientInsights(uid)
   const targets = overview?.profile?.targets ?? DEFAULT_TARGETS
 
   // "now" is fixed per render of a range so the chart domain is stable.

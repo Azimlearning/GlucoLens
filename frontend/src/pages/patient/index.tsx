@@ -1,3 +1,4 @@
+import { useEffect } from "react"
 import Link from "next/link"
 import { ArrowRight, FileText, SearchCheck } from "lucide-react"
 import { ErrorState } from "@/components/shared/ErrorState"
@@ -11,13 +12,19 @@ import { PatientShell } from "@/components/patient/PatientShell"
 import { usePatientShell } from "@/components/patient/PatientShellContext"
 import { usePatientInsights } from "@/hooks/usePatientInsights"
 import { usePatientOverview } from "@/hooks/usePatientOverview"
+import { prefetchPatientRecords } from "@/hooks/usePatientRecords"
 import { dayKey, formatMmol, riskBand, riskLabel } from "@/lib/format"
 import { byNewest } from "@/lib/normalize"
 
 function HomeContent() {
   const { uid, firstName } = usePatientShell()
   const { overview, loading, error, refetch } = usePatientOverview(uid)
-  const insights = usePatientInsights(!!uid)
+  const insights = usePatientInsights(uid)
+
+  const loaded = !!overview
+  useEffect(() => {
+    if (loaded) void prefetchPatientRecords(uid)
+  }, [loaded, uid])
 
   const meals = overview?.meals ?? []
   const glucose = [...(overview?.glucose ?? [])].sort(byNewest)

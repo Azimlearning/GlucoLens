@@ -12,6 +12,9 @@ export function useCaseload(): {
 } {
   const { user } = useAuth()
   const enabled = user?.role === "dietitian"
-  const { data, loading, error, refetch } = useApiQuery(() => api.getCaseload(), [user?.uid], { enabled })
+  const { data, loading, error, refetch } = useApiQuery(() => api.getCaseload(), [user?.uid], {
+    enabled,
+    cacheKey: `caseload/${user?.uid}`,
+  })
   return { caseload: data ?? [], loading, error, refetch }
 }

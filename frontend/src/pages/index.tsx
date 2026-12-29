@@ -11,6 +11,7 @@ import { Logo } from "@/components/shared/Logo"
 import { AgentIcon } from "@/components/shared/AgentIcon"
 import { FullPageLoader } from "@/components/shared/FullPageLoader"
 import { CORE_AGENTS, getAgent } from "@/constants/agents"
+import { api } from "@/lib/api"
 import { DEMO_USERS, ROLE_HOME } from "@/lib/constants"
 import { initials } from "@/lib/format"
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion"
@@ -106,6 +107,11 @@ export default function LoginPage() {
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [pending, setPending] = useState<"form" | DemoKey | null>(null)
+
+  // Wake the API while the visitor is still reading, so sign-in doesn't wait for it to start.
+  useEffect(() => {
+    api.health().catch(() => undefined)
+  }, [])
 
   // Already signed in (or just signed in) → go to the role's home.
   useEffect(() => {

@@ -15,9 +15,12 @@ a "try again in N minutes" message. The counters live in memory, so each running
 separately: they slow abuse down but do not cap spend. **Give the OpenRouter key a credit limit** (openrouter.ai → Keys).
 
 The free Firebase plan allows **50,000 Firestore reads a day** and resets at midnight Pacific time (3 or 4 pm in
-Malaysia). Past that, sign-in and every page answer "The database is over its usage limit". The API keeps patient data in
-memory until it changes (`firebase_tools.cached_read`), so a repeat visit costs almost no reads. Long test runs against
-the live project can still use the day's allowance.
+Malaysia). Past that, sign-in and every page answer "The database is over its usage limit". The API avoids both
+(`firebase_tools.cached_read`): it keeps patient data in memory until it changes, and saves a snapshot in the Realtime
+Database (`/read_cache`, closed to clients) that newly started instances use instead of reading Firestore again. If the
+allowance does run out, the last snapshot is shown even if it is out of date, so an entry saved after that moment may not
+appear until the reset. Data that has never been read since the last deploy of this feature has no snapshot and still
+answers with the error.
 
 ## Deploy the backend
 

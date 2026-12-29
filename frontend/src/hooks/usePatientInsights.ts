@@ -13,7 +13,7 @@ export interface PatientInsightsPayload {
  * The signed-in patient's dashboard payload from GET /dashboard/ (glucose agent + dashboard agent,
  * cached server-side). Exposes only what patient screens read: glucose insights and the summary line.
  */
-export function usePatientInsights(enabled: boolean) {
+export function usePatientInsights(uid: string) {
   const q = useApiQuery<PatientInsightsPayload>(
     async () => {
       const res = await api.getDashboard()
@@ -23,8 +23,8 @@ export function usePatientInsights(enabled: boolean) {
         summary: typeof p.summary === "string" ? p.summary : "",
       }
     },
-    [],
-    { enabled },
+    [uid],
+    { enabled: !!uid, cacheKey: `insights/${uid}` },
   )
   return { insights: q.data?.glucose_insights ?? [], summary: q.data?.summary ?? "", loading: q.loading, error: q.error, refetch: q.refetch }
 }

@@ -226,6 +226,7 @@ frontend/
     ├── lib/
     │   ├── firebase.ts              # Firebase JS SDK — exports `auth` only.
     │   ├── api.ts                   # Axios client: JWT attach, 401 refresh, getErrorMessage().
+    │   ├── queryCache.ts            # Last answer per query, in memory, so opened pages show at once.
     │   ├── normalize.ts             # Tolerant parsing of API payloads (legacy field names).
     │   ├── types.ts                 # All shared TypeScript types.
     │   ├── constants.ts             # Risk bands, disclaimer, labels.

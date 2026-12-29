@@ -3,6 +3,7 @@ import { onAuthStateChanged, signInWithEmailAndPassword, signOut, type User as F
 import { FirebaseError } from "firebase/app"
 import { auth } from "@/lib/firebase"
 import { api, getErrorMessage, getErrorStatus } from "@/lib/api"
+import { queryCache } from "@/lib/queryCache"
 import type { AppUser } from "@/lib/types"
 
 interface AuthContextValue {
@@ -59,7 +60,7 @@ function resolveName(fbUser: FirebaseUser, ...candidates: unknown[]): string {
 async function loadFromBackend(fbUser: FirebaseUser): Promise<AppUser> {
   const { user } = await api.getPatient(fbUser.uid)
   if (user.role !== "patient" && user.role !== "dietitian") {
-    throw new Error("Your account has no role assigned. Please contact your clinic.")
+    throw new AccountError("Your account has no role assigned. Please contact your clinic.")
   }
   return { uid: fbUser.uid, role: user.role, name: resolveName(fbUser, user.name), email: fbUser.email ?? user.email ?? "" }
 }
@@ -68,9 +69,34 @@ async function loadAppUser(fbUser: FirebaseUser): Promise<AppUser> {
   try {
     return await loadFromBackend(fbUser)
   } catch (err) {
-    if (err instanceof Error && err.message.startsWith("Your account")) throw err
-    if (getErrorStatus(err) === 404) throw new Error("Your account isn't set up yet. Please contact your clinic.")
+    if (err instanceof AccountError) throw err
+    if (getErrorStatus(err) === 404) throw new AccountError("Your account isn't set up yet. Please contact your clinic.")
     throw new Error(getErrorMessage(err, "We couldn't load your account. Check your connection and try again."))
+  }
+}
+
+/** Thrown when the account itself is the problem, so the user must be signed out (not a passing outage). */
+class AccountError extends Error {}
+
+// Name and role only, so a returning user isn't held on the loading screen by a slow or busy server.
+// Not a permission: the API checks the role on every request.
+const KNOWN_USER_KEY = "glucolens.account"
+
+function readKnownUser(uid: string): AppUser | null {
+  try {
+    const known = JSON.parse(window.localStorage.getItem(KNOWN_USER_KEY) ?? "null") as AppUser | null
+    return known?.uid === uid && (known.role === "patient" || known.role === "dietitian") ? known : null
+  } catch {
+    return null
+  }
+}
+
+function saveKnownUser(user: AppUser | null): void {
+  try {
+    if (user) window.localStorage.setItem(KNOWN_USER_KEY, JSON.stringify(user))
+    else window.localStorage.removeItem(KNOWN_USER_KEY)
+  } catch {
+    /* private mode: only costs a slower start */
   }
 }
 
@@ -88,20 +114,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const unsub = onAuthStateChanged(auth, async (fbUser) => {
       const gen = ++generation.current
       setFirebaseUser(fbUser)
+      queryCache.clear()
       if (!fbUser) {
+        saveKnownUser(null)
         setUser(null)
         setLoading(false)
         return
       }
-      setLoading(true)
+      const known = readKnownUser(fbUser.uid)
+      if (known) {
+        setUser(known)
+        setError(null)
+        pending.current?.resolve(known)
+        pending.current = null
+      }
+      setLoading(!known)
       try {
         const appUser = await loadAppUser(fbUser)
         if (gen !== generation.current) return
+        saveKnownUser(appUser)
         setUser(appUser)
         setError(null)
         pending.current?.resolve(appUser)
       } catch (err) {
         if (gen !== generation.current) return
+        if (known && !(err instanceof AccountError)) return // server busy: stay signed in
+        saveKnownUser(null)
         const message = err instanceof Error ? err.message : "Couldn't load your account."
         setUser(null)
         setError(message)

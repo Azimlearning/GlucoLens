@@ -14,6 +14,7 @@
 import axios, { AxiosError, type AxiosRequestConfig, type InternalAxiosRequestConfig } from "axios"
 import { auth } from "./firebase"
 import { API_URL, TIMEOUTS } from "./constants"
+import { queryCache } from "./queryCache"
 import {
   normalizeAlert,
   normalizeCaseloadItem,
@@ -66,7 +67,11 @@ apiClient.interceptors.request.use(async (config) => {
 let signingOut = false
 
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    // A write can change any list, so no page may open with what it showed before it.
+    if (response.config.method !== "get") queryCache.clear()
+    return response
+  },
   async (error: AxiosError) => {
     const config = error.config as RetriableConfig | undefined
     if (error.response?.status === 401 && config && !config._retried && auth.currentUser) {

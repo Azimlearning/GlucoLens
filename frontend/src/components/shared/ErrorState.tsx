@@ -20,7 +20,7 @@ export function ErrorState({
 }: ErrorStateProps) {
   if (variant === "inline") {
     return (
-      <div role="alert" className={clsx("flex items-start gap-3 rounded-md border border-gl-red/20 bg-gl-red-soft/60 px-4 py-3", className)}>
+      <div role="alert" data-load-failed={retrying ? undefined : ""} className={clsx("flex items-start gap-3 rounded-md border border-gl-red/20 bg-gl-red-soft/60 px-4 py-3", className)}>
         <CircleAlert aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-gl-red-ink" />
         <div className="min-w-0 flex-1 text-sm">
           <p className="font-semibold text-gl-red-ink">{title}</p>
@@ -40,7 +40,7 @@ export function ErrorState({
     )
   }
   return (
-    <div role="alert" className={clsx("flex flex-col items-center justify-center gap-3 py-12 text-center", className)}>
+    <div role="alert" data-load-failed={retrying ? undefined : ""} className={clsx("flex flex-col items-center justify-center gap-3 py-12 text-center", className)}>
       <div aria-hidden="true" className="flex h-14 w-14 items-center justify-center rounded-lg bg-gl-red-soft text-gl-red-ink">
         <CircleAlert className="h-6 w-6" />
       </div>

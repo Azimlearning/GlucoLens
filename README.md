@@ -11,7 +11,7 @@ A meal photo becomes diabetes-aware feedback for the patient and a clinical brie
   <a href="https://glucolens-phi.vercel.app"><img src="https://img.shields.io/badge/Live_demo-glucolens--phi.vercel.app-b45309?style=for-the-badge&logo=vercel&logoColor=white" alt="Live demo: glucolens-phi.vercel.app"></a>
   <a href="https://glucolens-phi.vercel.app/glucolens.mp4"><img src="https://img.shields.io/badge/Watch-25--second_video-ff0000?style=for-the-badge" alt="Watch the 25-second video"></a>
   <img src="https://img.shields.io/badge/UM_Deep_Tech_Challenge_2026-Finalist-c9184a?style=for-the-badge" alt="UM Deep Tech Challenge 2026: Finalist">
-  <img src="https://img.shields.io/badge/Backend_tests-270_passing-2ea44f?style=for-the-badge" alt="Backend tests: 270 passing">
+  <img src="https://img.shields.io/badge/Backend_tests-275_passing-2ea44f?style=for-the-badge" alt="Backend tests: 275 passing">
 </p>
 
 <sub>built with</sub>
@@ -171,7 +171,7 @@ The hackathon brief was to commercialise a Universiti Malaya IP. We chose **MyDi
 | Patient and dietitian prototype with the multi-agent pipeline | Redesign of both apps and the agent crew |
 | Food recognition by an LLM only | Local EfficientNet-B0 food model added next to the LLM |
 | 30 dishes in the nutrition table | 43 dishes |
-| No backend test files | 270 backend tests |
+| No backend test files | 275 backend tests |
 | Ran on a laptop | Hosted on Vercel, with rate limits |
 
 Details: [`docs/Polish_Pass_2026-12.md`](docs/Polish_Pass_2026-12.md).
@@ -184,7 +184,7 @@ Details: [`docs/Polish_Pass_2026-12.md`](docs/Polish_Pass_2026-12.md).
 | Same model on photos from another source (240 photos, 5 dishes and "other") | 66.2% top-1, 93.3% top-3 |
 | Fallback when the LLM is down (confidence 0.55 or more, validation set) | 93.6% of dish guesses correct, covering 47.5% of them |
 | Model size and speed | 16.1 MB, about 11 ms per photo on a development machine CPU |
-| Backend tests, offline | 270 passed (29 December 2026) |
+| Backend tests, offline | 275 passed (29 December 2026) |
 | Live smoke test of the hosted app | 36 of 36 checks passed (27 December 2026) |
 
 ## Honest limits
@@ -268,15 +268,20 @@ Full tree: [`File_Structure.md`](File_Structure.md).
   </tr>
 </table>
 
+<p align="center">
+  <img src="docs/readme/certificate.jpg" width="380" alt="Certificate of Participation, National Deep Tech Challenge 2026, Universiti Malaya, presented to Fakhrul Azim of team DANG WANGI"><br>
+  <sub>National Deep Tech Challenge 2026: workshop, 2D1N hackathon and Demo Day at Universiti Malaya, May 2026.</sub>
+</p>
+
 ## Team: DANG WANGI
 
 <table>
   <tr>
-    <td align="center" width="20%"><img src="docs/readme/team/azim.png" width="140" alt="Fakhrul Azim"><br><b><a href="https://github.com/Azimlearning">Fakhrul Azim</a></b></td>
-    <td align="center" width="20%"><img src="docs/readme/team/farah.png" width="140" alt="Nur Farah Ahmad Nazri"><br><b><a href="https://github.com/farahjayy">Nur Farah Ahmad Nazri</a></b></td>
-    <td align="center" width="20%"><img src="docs/readme/team/aliasya.png" width="140" alt="Alia Syahira"><br><b><a href="https://github.com/aliasya">Alia Syahira</a></b></td>
-    <td align="center" width="20%"><img src="docs/readme/team/rachel.png" width="140" alt="Rachel"><br><b><a href="https://github.com/rachelailing">Rachel</a></b></td>
-    <td align="center" width="20%"><img src="docs/readme/team/hafiz.png" width="140" alt="Hafiz Azman"><br><b><a href="https://github.com/hafizmnazman">Hafiz Azman</a></b></td>
+    <td align="center" width="20%"><img src="docs/readme/team/azim.jpg" width="140" alt="Fakhrul Azim"><br><b><a href="https://github.com/Azimlearning">Fakhrul Azim</a></b></td>
+    <td align="center" width="20%"><img src="docs/readme/team/farah.jpg" width="140" alt="Nur Farah Ahmad Nazri"><br><b><a href="https://github.com/farahjayy">Nur Farah Ahmad Nazri</a></b></td>
+    <td align="center" width="20%"><img src="docs/readme/team/aliasya.jpg" width="140" alt="Alia Syahira"><br><b><a href="https://github.com/aliasya">Alia Syahira</a></b></td>
+    <td align="center" width="20%"><img src="docs/readme/team/rachel.jpg" width="140" alt="Rachel"><br><b><a href="https://github.com/rachelailing">Rachel</a></b></td>
+    <td align="center" width="20%"><img src="docs/readme/team/hafiz.jpg" width="140" alt="Hafiz Azman"><br><b><a href="https://github.com/hafizmnazman">Hafiz Azman</a></b></td>
   </tr>
 </table>
 

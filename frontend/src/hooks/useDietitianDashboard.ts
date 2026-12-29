@@ -63,6 +63,9 @@ function parse(payload: unknown): DietitianDashboard {
 export function useDietitianDashboard() {
   const { user } = useAuth()
   const enabled = user?.role === "dietitian"
-  const q = useApiQuery(async () => parse((await api.getDashboard()).dashboard_payload), [user?.uid], { enabled })
+  const q = useApiQuery(async () => parse((await api.getDashboard()).dashboard_payload), [user?.uid], {
+    enabled,
+    cacheKey: `dashboard/${user?.uid}`,
+  })
   return { dashboard: q.data, loading: q.loading, error: q.error, refetch: q.refetch, setDashboard: q.setData }
 }

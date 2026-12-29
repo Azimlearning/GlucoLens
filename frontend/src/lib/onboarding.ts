@@ -40,6 +40,7 @@ export interface TourConfig {
   onRoute: (route: string) => boolean
   scrollOffset: number
   targetTimeout: number
+  loadFailed: () => boolean
   scrollBottom: number
   launcher: { label: string; info: { title: string; lines: string[]; links: { text: string; href: string }[] } }
   slides: Slide[]
@@ -228,7 +229,9 @@ export function tourConfig(opts: {
     navigate: opts.navigate,
     onRoute: (route) => window.location.pathname === route,
     scrollOffset: 64,
-    targetTimeout: 20000, // a patient record can take a while on a cold API
+    targetTimeout: 12000, // a patient record can take a while on a cold API
+    // Nothing is loading any more and an error is showing (ErrorState): don't wait for the content.
+    loadFailed: () => !!document.querySelector("#main [data-load-failed]") && !document.querySelector('#main [aria-busy="true"]'),
     scrollBottom: 64,
     launcher: {
       label: "Tour",

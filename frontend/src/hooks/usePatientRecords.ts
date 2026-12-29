@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, type Dispatch, type SetStateAction } from "react"
 import { api } from "@/lib/api"
 import type { Alert, GlucoseReading, Meal, PatientAlertsResponse } from "@/lib/types"
+import { queryCache } from "@/lib/queryCache"
 import { useApiQuery } from "./useApiQuery"
 
 /**
@@ -8,14 +9,36 @@ import { useApiQuery } from "./useApiQuery"
  * The browser never reads Firestore/RTDB directly — every read goes through the API,
  * which enforces access. Call `refetch()` after a mutation.
  */
+const mealsKey = (patientId: string, days: number, limit: number) => `meals/${patientId}/${days}/${limit}`
+const glucoseKey = (patientId: string, days: number) => `glucose/${patientId}/${days}`
+
+/** What Meals and Trends open with. Both must ask for exactly this for `prefetchPatientRecords` to help. */
+export const RECENT = { days: 30, limit: 300 } as const
+
+/** Load the Meals and Trends data while the patient is still on Home, so those pages open at once. */
+export async function prefetchPatientRecords(patientId: string): Promise<void> {
+  const mKey = mealsKey(patientId, RECENT.days, RECENT.limit)
+  const gKey = glucoseKey(patientId, RECENT.days)
+  await Promise.allSettled([
+    queryCache.get(mKey) ?? api.getPatientMeals(patientId, RECENT).then((v) => queryCache.set(mKey, v)),
+    queryCache.get(gKey) ?? api.getPatientGlucose(patientId, RECENT.days).then((v) => queryCache.set(gKey, v)),
+  ])
+}
+
 export function usePatientMeals(patientId: string | null | undefined, opts: { days?: number; limit?: number } = {}) {
   const { days = 90, limit = 200 } = opts
-  const q = useApiQuery<Meal[]>(() => api.getPatientMeals(patientId as string, { days, limit }), [patientId, days, limit], { enabled: !!patientId })
+  const q = useApiQuery<Meal[]>(() => api.getPatientMeals(patientId as string, { days, limit }), [patientId, days, limit], {
+    enabled: !!patientId,
+    cacheKey: mealsKey(patientId ?? "", days, limit),
+  })
   return { meals: q.data ?? [], loading: q.loading, error: q.error, refetch: q.refetch, setMeals: q.setData }
 }
 
 export function usePatientGlucose(patientId: string | null | undefined, days = 30) {
-  const q = useApiQuery<GlucoseReading[]>(() => api.getPatientGlucose(patientId as string, days), [patientId, days], { enabled: !!patientId })
+  const q = useApiQuery<GlucoseReading[]>(() => api.getPatientGlucose(patientId as string, days), [patientId, days], {
+    enabled: !!patientId,
+    cacheKey: glucoseKey(patientId ?? "", days),
+  })
   return { readings: q.data ?? [], loading: q.loading, error: q.error, refetch: q.refetch, setReadings: q.setData }
 }
 
@@ -34,7 +57,10 @@ const POLL_PEEK = 5
  */
 export function usePatientAlerts(patientId: string | null | undefined, opts: { limit?: number; pollMs?: number } = {}) {
   const { limit = 50, pollMs = 60_000 } = opts
-  const q = useApiQuery<PatientAlertsResponse>(() => api.getPatientAlerts(patientId as string, limit), [patientId, limit], { enabled: !!patientId })
+  const q = useApiQuery<PatientAlertsResponse>(() => api.getPatientAlerts(patientId as string, limit), [patientId, limit], {
+    enabled: !!patientId,
+    cacheKey: `alerts/${patientId}/${limit}`,
+  })
   const { refetch, setData } = q
   const latest = useRef<PatientAlertsResponse | null>(null)
   latest.current = q.data ?? null

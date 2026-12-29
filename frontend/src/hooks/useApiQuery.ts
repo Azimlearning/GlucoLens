@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { getErrorMessage } from "@/lib/api"
+import { queryCache } from "@/lib/queryCache"
 
 export interface ApiQueryState<T> {
   data: T | null
@@ -16,17 +17,20 @@ export interface ApiQueryState<T> {
  * Minimal data-fetching hook for REST endpoints.
  *  - `enabled: false` (e.g. no uid yet) skips the request and keeps loading=false.
  *  - Stale responses (from an older key/refetch) are ignored; no state updates after unmount.
+ *  - `cacheKey` (must name the endpoint, the uid and every parameter): the last answer shows at once
+ *    with loading=false while a fresh one loads in the background.
  *
- * Usage: const { data, loading, error, refetch } = useApiQuery(() => api.getCaseload(), [uid], { enabled: !!uid })
+ * Usage: useApiQuery(() => api.getCaseload(), [uid], { enabled: !!uid, cacheKey: `caseload/${uid}` })
  */
 export function useApiQuery<T>(
   fetcher: () => Promise<T>,
   deps: React.DependencyList,
-  options: { enabled?: boolean } = {},
+  options: { enabled?: boolean; cacheKey?: string } = {},
 ): ApiQueryState<T> {
   const enabled = options.enabled ?? true
-  const [data, setData] = useState<T | null>(null)
-  const [loading, setLoading] = useState<boolean>(enabled)
+  const cacheKey = enabled ? options.cacheKey ?? null : null
+  const [data, setData] = useState<T | null>(() => queryCache.get<T>(cacheKey))
+  const [loading, setLoading] = useState<boolean>(enabled && data === null)
   const [error, setError] = useState<string | null>(null)
   const requestId = useRef(0)
   const mounted = useRef(true)
@@ -40,28 +44,39 @@ export function useApiQuery<T>(
     }
   }, [])
 
-  const run = useCallback(async () => {
-    if (!enabled) {
-      setLoading(false)
-      return
-    }
-    const id = ++requestId.current
-    setLoading(true)
-    setError(null)
-    try {
-      const result = await fetcherRef.current()
-      if (mounted.current && id === requestId.current) setData(result)
-    } catch (err) {
-      if (mounted.current && id === requestId.current) setError(getErrorMessage(err))
-    } finally {
-      if (mounted.current && id === requestId.current) setLoading(false)
-    }
+  const run = useCallback(
+    async (background: boolean) => {
+      if (!enabled) {
+        setLoading(false)
+        return
+      }
+      const id = ++requestId.current
+      const current = () => mounted.current && id === requestId.current
+      setLoading(!background)
+      setError(null)
+      try {
+        const result = await fetcherRef.current()
+        if (current()) {
+          queryCache.set(cacheKey, result)
+          setData(result)
+        }
+      } catch (err) {
+        if (current()) setError(getErrorMessage(err))
+      } finally {
+        if (current()) setLoading(false)
+      }
+    },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, ...deps])
+    [enabled, cacheKey, ...deps],
+  )
 
   useEffect(() => {
-    void run()
-  }, [run])
+    const known = queryCache.get<T>(cacheKey)
+    if (known !== null) setData(known)
+    void run(known !== null)
+  }, [run, cacheKey])
 
-  return { data, loading, error, refetch: run, setData }
+  const refetch = useCallback(() => run(false), [run])
+
+  return { data, loading, error, refetch, setData }
 }
